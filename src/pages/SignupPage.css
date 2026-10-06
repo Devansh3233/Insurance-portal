@@ -1,0 +1,56 @@
+/* Sign Up extras. Card, inputs and buttons come from LoginPage.css. */
+
+/* First name and Last name side by side on wider screens */
+.signup-name-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* Red border on a field that failed validation */
+.form-field input.input-error {
+  border-color: #dc2626;
+}
+
+.form-field input.input-error:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+/* Error message under a field */
+.field-error {
+  margin: 0;
+  font-size: 13px;
+  color: #dc2626;
+}
+
+/* "Account created" confirmation card */
+.signup-success {
+  text-align: center;
+}
+
+.signup-success-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 24px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.signup-success-button {
+  width: 100%;
+  margin-top: 28px;
+}
+
+/* Mobile: stack First name and Last name */
+@media (max-width: 480px) {
+  .signup-name-row {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
