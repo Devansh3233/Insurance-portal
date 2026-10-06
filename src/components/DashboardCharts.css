@@ -1,0 +1,160 @@
+/* White card that holds one chart */
+.chart-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.chart-title {
+  margin: 0 0 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* ---------- Donut chart ---------- */
+
+.donut-layout {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.donut {
+  width: 160px;
+  height: 160px;
+  flex-shrink: 0;
+}
+
+/* Numbers in the middle of the donut (sizes are in SVG viewBox units) */
+.donut-total {
+  font-size: 8px;
+  font-weight: 700;
+  fill: #0f172a;
+  text-anchor: middle;
+}
+
+.donut-caption {
+  font-size: 3px;
+  fill: #64748b;
+  text-anchor: middle;
+}
+
+.chart-legend {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.legend-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  font-size: 14px;
+  color: #334155;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.legend-button:hover {
+  background: #f8fafc;
+}
+
+.legend-button:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 1px;
+}
+
+.legend-button.selected {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e3a8a;
+  font-weight: 600;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+.legend-label {
+  flex: 1;
+}
+
+.legend-count {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* ---------- Status bars ---------- */
+
+.status-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.status-row-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: #334155;
+}
+
+.status-row-count {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.bar-track {
+  height: 10px;
+  background: #f1f5f9;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 5px;
+}
+
+.bar-active {
+  background: #16a34a;
+}
+
+.bar-expiring-soon {
+  background: #d97706;
+}
+
+.bar-expired {
+  background: #dc2626;
+}
+
+/* Small phones: stack the donut above its legend */
+@media (max-width: 480px) {
+  .donut-layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .donut {
+    align-self: center;
+  }
+}

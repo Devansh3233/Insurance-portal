@@ -4,9 +4,10 @@ import './LoginPage.css'
 
 type LoginPageProps = {
   onSignUpClick: () => void
+  onLogin: () => void
 }
 
-function LoginPage({ onSignUpClick }: LoginPageProps) {
+function LoginPage({ onSignUpClick, onLogin }: LoginPageProps) {
   // Store what the user types into each field.
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -15,6 +16,11 @@ function LoginPage({ onSignUpClick }: LoginPageProps) {
   // UI only for now: no real authentication happens yet.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault() // stop the browser from reloading the page
+
+    // TEMPORARY: this is NOT authentication. The email and password are not
+    // checked anywhere; any input just moves to the Dashboard. Real login will
+    // be verified by the backend later.
+    onLogin()
   }
 
   return (
