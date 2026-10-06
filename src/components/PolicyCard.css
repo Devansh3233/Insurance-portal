@@ -56,6 +56,52 @@
   text-align: right;
 }
 
+/* ---------- Selectable cards (My Policies page only) ---------- */
+
+/* Needed so the button's overlay (below) is positioned over this card */
+.policy-card.selectable {
+  position: relative;
+}
+
+.policy-card.selectable:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.policy-card.selected {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 1px #1d4ed8;
+}
+
+.policy-card-select {
+  margin-top: 16px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d4ed8;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* The "stretched button" trick: an invisible layer covering the whole card
+   that belongs to the button, so a click anywhere on the card clicks it. */
+.policy-card-select::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+
+.policy-card-select:focus-visible {
+  outline: none;
+}
+
+.policy-card-select:focus-visible::after {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
 /* Status badges: green = Active, amber = Expiring Soon, red = Expired */
 .status-badge {
   flex-shrink: 0;

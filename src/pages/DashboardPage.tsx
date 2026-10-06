@@ -2,12 +2,14 @@ import { useState } from 'react'
 import type { PolicyType } from '../data/mockPolicies'
 import { countByStatus, mockPolicies } from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
+import type { NavItem } from '../components/Sidebar'
 import PolicyCard from '../components/PolicyCard'
 import { PolicyStatusChart, PolicyTypeChart } from '../components/DashboardCharts'
 import './DashboardPage.css'
 
 type DashboardPageProps = {
   userName: string
+  onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
 }
 
@@ -19,7 +21,7 @@ function getGreeting(): string {
   return 'Good evening'
 }
 
-function DashboardPage({ userName, onLogOutClick }: DashboardPageProps) {
+function DashboardPage({ userName, onNavigate, onLogOutClick }: DashboardPageProps) {
   // Temporary: every user sees the same mock policies.
   // Later this will be the logged-in user's policies loaded from the backend.
   const policies = mockPolicies
@@ -48,7 +50,7 @@ function DashboardPage({ userName, onLogOutClick }: DashboardPageProps) {
 
   return (
     <div className="dashboard-layout">
-      <Sidebar activeItem="dashboard" onLogOutClick={onLogOutClick} />
+      <Sidebar activeItem="dashboard" onNavigate={onNavigate} onLogOutClick={onLogOutClick} />
 
       <main className="dashboard-main">
         <header className="dashboard-header">

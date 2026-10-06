@@ -5,6 +5,8 @@ export type NavItem = 'dashboard' | 'policies' | 'add-policy' | 'profile'
 
 type SidebarProps = {
   activeItem: NavItem
+  // Tells App which section was clicked. App decides whether that page exists yet.
+  onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
 }
 
@@ -15,7 +17,7 @@ const mainLinks: { id: NavItem; label: string }[] = [
   { id: 'add-policy', label: 'Add Policy' },
 ]
 
-function Sidebar({ activeItem, onLogOutClick }: SidebarProps) {
+function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
   // Builds the class for a nav button, adding "active" for the current section.
   function linkClassName(id: NavItem): string {
     return id === activeItem ? 'sidebar-link active' : 'sidebar-link'
@@ -31,8 +33,6 @@ function Sidebar({ activeItem, onLogOutClick }: SidebarProps) {
       </div>
 
       <nav className="sidebar-nav" aria-label="Main">
-        {/* Only Dashboard exists so far. The other buttons are placeholders
-            until those pages are built, so they have no onClick yet. */}
         {mainLinks.map((link) => (
           <button
             key={link.id}
@@ -40,6 +40,7 @@ function Sidebar({ activeItem, onLogOutClick }: SidebarProps) {
             className={linkClassName(link.id)}
             // aria-current tells screen readers which section is open.
             aria-current={link.id === activeItem ? 'page' : undefined}
+            onClick={() => onNavigate(link.id)}
           >
             {link.label}
           </button>

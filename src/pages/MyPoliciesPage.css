@@ -1,0 +1,157 @@
+/* My Policies extras. Layout, header and card grid come from DashboardPage.css. */
+
+/* ---------- Search and filter bar ---------- */
+
+.policies-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.toolbar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The search box takes up the remaining width */
+.toolbar-search {
+  flex: 1;
+}
+
+.toolbar-field label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+}
+
+/* Same look as the Login page inputs */
+.toolbar-field input,
+.toolbar-field select {
+  width: 100%;
+  min-width: 200px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.toolbar-field input::placeholder {
+  color: #94a3b8;
+}
+
+.toolbar-field input:focus,
+.toolbar-field select:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+.results-count {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+/* ---------- Selected policy placeholder ---------- */
+
+.policy-preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #1d4ed8;
+  border-radius: 10px;
+}
+
+.policy-preview-type {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.policy-preview-company {
+  margin: 4px 0 2px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.policy-preview-number {
+  margin: 0;
+  font-size: 14px;
+  color: #334155;
+}
+
+.policy-preview-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+/* ---------- No results ---------- */
+
+.no-results {
+  padding: 40px 24px;
+  text-align: center;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+}
+
+.no-results h2 {
+  margin: 0;
+  font-size: 17px;
+  color: #0f172a;
+}
+
+.no-results p {
+  margin: 8px 0 16px;
+  color: #64748b;
+}
+
+/* White outlined button used for Close and Clear filters */
+.secondary-button {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d4ed8;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: #f8fafc;
+}
+
+.secondary-button:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
+/* ---------- Mobile ---------- */
+
+/* Stack the search box and the type dropdown */
+@media (max-width: 600px) {
+  .policies-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar-field input,
+  .toolbar-field select {
+    min-width: 0;
+  }
+}
