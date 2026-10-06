@@ -11,6 +11,8 @@ import './MyPoliciesPage.css'
 type MyPoliciesPageProps = {
   onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
+  // Tells App which policy was clicked, so it can show that policy's details.
+  onSelectPolicy: (policyId: number) => void
 }
 
 // 'All' is not a real policy type, so the filter's type adds it to PolicyType.
@@ -29,7 +31,7 @@ function matchesSearch(policy: Policy, searchText: string): boolean {
   )
 }
 
-function MyPoliciesPage({ onNavigate, onLogOutClick }: MyPoliciesPageProps) {
+function MyPoliciesPage({ onNavigate, onLogOutClick, onSelectPolicy }: MyPoliciesPageProps) {
   // Temporary: the same mock data the Dashboard uses (not a copy).
   // Later this will be the logged-in user's policies loaded from the backend.
   const policies = mockPolicies
@@ -38,8 +40,6 @@ function MyPoliciesPage({ onNavigate, onLogOutClick }: MyPoliciesPageProps) {
   const [searchText, setSearchText] = useState('')
   // The type picked in the dropdown.
   const [selectedType, setSelectedType] = useState<TypeFilter>('All')
-  // The id of the policy the user clicked, or null if none is selected.
-  const [selectedPolicyId, setSelectedPolicyId] = useState<number | null>(null)
 
   // Dropdown options come from the data, so only types the user has are listed.
   // new Set(...) removes duplicates (two Auto policies -> one "Auto" option).
@@ -52,14 +52,6 @@ function MyPoliciesPage({ onNavigate, onLogOutClick }: MyPoliciesPageProps) {
       (selectedType === 'All' || policy.type === selectedType) &&
       matchesSearch(policy, searchText),
   )
-
-  const selectedPolicy = policies.find((policy) => policy.id === selectedPolicyId)
-
-  function handleSelectPolicy(id: number) {
-    setSelectedPolicyId(id)
-    // The details panel is at the top of the page, so bring it into view.
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
 
   function clearFilters() {
     setSearchText('')
@@ -79,27 +71,6 @@ function MyPoliciesPage({ onNavigate, onLogOutClick }: MyPoliciesPageProps) {
             </p>
           </div>
         </header>
-
-        {/* Placeholder until the Policy Details feature is built. */}
-        {selectedPolicy && (
-          <section className="policy-preview" aria-label="Selected policy">
-            <div>
-              <p className="policy-preview-type">{selectedPolicy.type}</p>
-              <h2 className="policy-preview-company">{selectedPolicy.company}</h2>
-              <p className="policy-preview-number">Policy number {selectedPolicy.policyNumber}</p>
-              <p className="policy-preview-note">
-                Full policy details are coming in a later step.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setSelectedPolicyId(null)}
-            >
-              Close
-            </button>
-          </section>
-        )}
 
         <div className="policies-toolbar">
           <div className="toolbar-field toolbar-search">
@@ -153,8 +124,7 @@ function MyPoliciesPage({ onNavigate, onLogOutClick }: MyPoliciesPageProps) {
                 <PolicyCard
                   key={policy.id}
                   policy={policy}
-                  isSelected={policy.id === selectedPolicyId}
-                  onSelect={() => handleSelectPolicy(policy.id)}
+                  onSelect={() => onSelectPolicy(policy.id)}
                 />
               ))}
             </div>

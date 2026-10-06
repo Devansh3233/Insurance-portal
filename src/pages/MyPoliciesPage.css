@@ -56,48 +56,6 @@
   color: #64748b;
 }
 
-/* ---------- Selected policy placeholder ---------- */
-
-.policy-preview {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 20px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-left: 4px solid #1d4ed8;
-  border-radius: 10px;
-}
-
-.policy-preview-type {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-.policy-preview-company {
-  margin: 4px 0 2px;
-  font-size: 18px;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.policy-preview-number {
-  margin: 0;
-  font-size: 14px;
-  color: #334155;
-}
-
-.policy-preview-note {
-  margin: 12px 0 0;
-  font-size: 14px;
-  color: #64748b;
-}
-
 /* ---------- No results ---------- */
 
 .no-results {
@@ -119,7 +77,7 @@
   color: #64748b;
 }
 
-/* White outlined button used for Close and Clear filters */
+/* White outlined button used for Clear filters */
 .secondary-button {
   flex-shrink: 0;
   padding: 8px 14px;

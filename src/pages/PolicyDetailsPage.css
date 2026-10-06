@@ -1,0 +1,126 @@
+/* Policy Details extras. Layout and title styles come from DashboardPage.css. */
+
+/* Looks like a text link, but it's a button because it changes the page */
+.back-button {
+  align-self: flex-start;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d4ed8;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.back-button:hover {
+  text-decoration: underline;
+}
+
+.back-button:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+
+.details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.details-type {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* ---------- Sections ---------- */
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.details-section {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+/* Documents spans both columns */
+.details-documents {
+  grid-column: 1 / -1;
+}
+
+.details-section-title {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.details-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Label column on the left, value on the right */
+.detail-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+
+.detail-row dt {
+  color: #64748b;
+}
+
+.detail-row dd {
+  margin: 0;
+  font-weight: 500;
+  color: #0f172a;
+  /* Long emails and website addresses wrap instead of overflowing */
+  overflow-wrap: anywhere;
+}
+
+.detail-row a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+.detail-row a:hover {
+  text-decoration: underline;
+}
+
+.details-empty {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+/* ---------- Responsive ---------- */
+
+/* Tablet and below: one section per row */
+@media (max-width: 1024px) {
+  .details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: label above value */
+@media (max-width: 480px) {
+  .detail-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

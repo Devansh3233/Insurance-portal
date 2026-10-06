@@ -11,6 +11,28 @@ export type PolicyType =
 
 export type PolicyStatus = 'Active' | 'Expiring Soon' | 'Expired'
 
+// How to reach the insurance company. The company's name stays in Policy.company.
+export type CompanyContact = {
+  phone: string
+  email: string
+  website: string
+  claimsPhone?: string // "?" means optional: not every policy lists one
+}
+
+export type Broker = {
+  agencyName: string
+  agentName: string
+  phone: string
+  email: string
+}
+
+// One line of type-specific detail, e.g. { label: 'VIN', value: '...' }.
+// A simple list works for every policy type, including 'Other'.
+export type CoveredDetail = {
+  label: string
+  value: string
+}
+
 // The shape of one policy. When we add a backend, the database
 // records should match this shape so the UI doesn't need to change.
 export type Policy = {
@@ -20,9 +42,16 @@ export type Policy = {
   policyNumber: string
   effectiveDate: string // 'YYYY-MM-DD'
   expirationDate: string // 'YYYY-MM-DD'
+  insuredName: string
+  additionalInsured?: string
+  companyContact: CompanyContact
+  broker?: Broker // optional: some policies are bought directly from the company
+  coveredItem: CoveredDetail[]
 }
 
-// Temporary mock data for the dashboard. All companies and numbers are fictional.
+// Temporary mock data. All companies, people, numbers and addresses are fictional:
+// phone numbers use the reserved 555-01xx range, and emails/websites use the
+// reserved ".example" domain, which never points to a real site.
 // Later this will come from the user's saved policies.
 export const mockPolicies: Policy[] = [
   {
@@ -32,6 +61,26 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'AUT-48213-07',
     effectiveDate: '2026-03-15',
     expirationDate: '2027-03-15',
+    insuredName: 'Devansh',
+    additionalInsured: 'Jordan Lee',
+    companyContact: {
+      phone: '(312) 555-0100',
+      email: 'support@northbridgemutual.example',
+      website: 'https://www.northbridgemutual.example',
+      claimsPhone: '(312) 555-0101',
+    },
+    broker: {
+      agencyName: 'Lakeside Insurance Group',
+      agentName: 'Maria Lopez',
+      phone: '(312) 555-0118',
+      email: 'maria.lopez@lakesideinsurance.example',
+    },
+    coveredItem: [
+      { label: 'Year', value: '2022' },
+      { label: 'Make', value: 'Toyota' },
+      { label: 'Model', value: 'Camry' },
+      { label: 'VIN', value: 'MOCKVIN0000000001' },
+    ],
   },
   {
     id: 2,
@@ -40,6 +89,24 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'HOM-90341-22',
     effectiveDate: '2025-11-01',
     expirationDate: '2026-11-01',
+    insuredName: 'Devansh',
+    additionalInsured: 'Jordan Lee',
+    companyContact: {
+      phone: '(217) 555-0120',
+      email: 'service@harborviewhome.example',
+      website: 'https://www.harborviewhome.example',
+      claimsPhone: '(217) 555-0121',
+    },
+    broker: {
+      agencyName: 'Lakeside Insurance Group',
+      agentName: 'Maria Lopez',
+      phone: '(312) 555-0118',
+      email: 'maria.lopez@lakesideinsurance.example',
+    },
+    coveredItem: [
+      { label: 'Property address', value: '1420 Maple Grove Lane, Springfield, IL 62704' },
+      { label: 'Property type', value: 'Single-family home' },
+    ],
   },
   {
     id: 3,
@@ -48,6 +115,17 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'LIF-11872-55',
     effectiveDate: '2019-06-20',
     expirationDate: '2049-06-20',
+    insuredName: 'Devansh',
+    companyContact: {
+      phone: '(800) 555-0130',
+      email: 'members@summitlife.example',
+      website: 'https://www.summitlife.example',
+    },
+    coveredItem: [
+      { label: 'Coverage amount', value: '$500,000' },
+      { label: 'Beneficiary', value: 'Jordan Lee' },
+      { label: 'Policy term', value: '30-year term' },
+    ],
   },
   {
     id: 4,
@@ -56,6 +134,24 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'BUS-30057-14',
     effectiveDate: '2025-09-01',
     expirationDate: '2026-09-01',
+    insuredName: 'Brightline Studio LLC',
+    additionalInsured: 'Harbor Point Properties (landlord)',
+    companyContact: {
+      phone: '(646) 555-0140',
+      email: 'business@keystonecommercial.example',
+      website: 'https://www.keystonecommercial.example',
+      claimsPhone: '(646) 555-0141',
+    },
+    broker: {
+      agencyName: 'Crestline Commercial Brokers',
+      agentName: 'Daniel Kim',
+      phone: '(646) 555-0155',
+      email: 'daniel.kim@crestlinebrokers.example',
+    },
+    coveredItem: [
+      { label: 'Business name', value: 'Brightline Studio LLC' },
+      { label: 'Business address', value: '88 Commerce Street, Suite 300, Springfield, IL 62701' },
+    ],
   },
   {
     id: 5,
@@ -64,6 +160,18 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'HLT-66520-08',
     effectiveDate: '2026-01-01',
     expirationDate: '2026-12-31',
+    insuredName: 'Devansh',
+    companyContact: {
+      phone: '(888) 555-0160',
+      email: 'help@evergreenhealth.example',
+      website: 'https://www.evergreenhealth.example',
+      claimsPhone: '(888) 555-0161',
+    },
+    coveredItem: [
+      { label: 'Plan name', value: 'Evergreen Silver PPO' },
+      { label: 'Member ID', value: 'EHP-MOCK-552190' },
+      { label: 'Plan type', value: 'PPO' },
+    ],
   },
   {
     id: 6,
@@ -72,6 +180,24 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'TRK-72419-31',
     effectiveDate: '2025-10-20',
     expirationDate: '2026-10-20',
+    insuredName: 'Ridgeway Freight LLC',
+    companyContact: {
+      phone: '(214) 555-0170',
+      email: 'fleet@atlasfleet.example',
+      website: 'https://www.atlasfleet.example',
+      claimsPhone: '(214) 555-0171',
+    },
+    broker: {
+      agencyName: 'Crestline Commercial Brokers',
+      agentName: 'Daniel Kim',
+      phone: '(646) 555-0155',
+      email: 'daniel.kim@crestlinebrokers.example',
+    },
+    coveredItem: [
+      { label: 'Vehicle', value: '2021 Freightliner Cascadia' },
+      { label: 'VIN', value: 'MOCKVIN0000000006' },
+      { label: 'USDOT number', value: 'USDOT-MOCK-1182' },
+    ],
   },
   {
     id: 7,
@@ -80,6 +206,18 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'AUT-15560-42',
     effectiveDate: '2025-08-15',
     expirationDate: '2026-08-15',
+    insuredName: 'Devansh',
+    companyContact: {
+      phone: '(415) 555-0180',
+      email: 'care@pinecrestauto.example',
+      website: 'https://www.pinecrestauto.example',
+    },
+    coveredItem: [
+      { label: 'Year', value: '2018' },
+      { label: 'Make', value: 'Honda' },
+      { label: 'Model', value: 'Civic' },
+      { label: 'VIN', value: 'MOCKVIN0000000007' },
+    ],
   },
 ]
 
@@ -92,6 +230,15 @@ const EXPIRING_SOON_DAYS = 30
 export function parseDate(dateText: string): Date {
   const [year, month, day] = dateText.split('-').map(Number)
   return new Date(year, month - 1, day) // months are 0-based in JavaScript
+}
+
+// Shows a date like 'Mar 15, 2027'. Used by the policy cards and details page.
+export function formatDate(dateText: string): string {
+  return parseDate(dateText).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
 }
 
 // The status is calculated from the expiration date instead of being stored,

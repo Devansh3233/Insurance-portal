@@ -1,41 +1,23 @@
-import type { Policy, PolicyStatus } from '../data/mockPolicies'
-import { getPolicyStatus, parseDate } from '../data/mockPolicies'
+import type { Policy } from '../data/mockPolicies'
+import { formatDate, getPolicyStatus } from '../data/mockPolicies'
+import StatusBadge from './StatusBadge'
 import './PolicyCard.css'
 
 type PolicyCardProps = {
   policy: Policy
-  // Both optional (the "?"). The Dashboard leaves them out, so its cards
-  // are not clickable. My Policies passes them to make cards selectable.
+  // Optional (the "?"). The Dashboard leaves it out, so its cards are not
+  // clickable. My Policies passes it so clicking a card opens its details.
   onSelect?: () => void
-  isSelected?: boolean
 }
 
-// Shows a date like 'Mar 15, 2027'.
-function formatDate(dateText: string): string {
-  return parseDate(dateText).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
-
-// CSS class for the coloured status badge, e.g. 'Expiring Soon' -> 'status-expiring-soon'.
-function statusClassName(status: PolicyStatus): string {
-  return 'status-' + status.toLowerCase().replace(' ', '-')
-}
-
-function PolicyCard({ policy, onSelect, isSelected = false }: PolicyCardProps) {
-  const status = getPolicyStatus(policy)
-
-  let cardClassName = 'policy-card'
-  if (onSelect) cardClassName += ' selectable'
-  if (isSelected) cardClassName += ' selected'
+function PolicyCard({ policy, onSelect }: PolicyCardProps) {
+  const cardClassName = onSelect ? 'policy-card selectable' : 'policy-card'
 
   return (
     <article className={cardClassName}>
       <div className="policy-card-top">
         <span className="policy-card-type">{policy.type}</span>
-        <span className={'status-badge ' + statusClassName(status)}>{status}</span>
+        <StatusBadge status={getPolicyStatus(policy)} />
       </div>
 
       <h3 className="policy-card-company">{policy.company}</h3>
@@ -57,7 +39,7 @@ function PolicyCard({ policy, onSelect, isSelected = false }: PolicyCardProps) {
       </dl>
 
       {/* Only shown when the card is selectable. CSS stretches this button's
-          click area over the whole card, so clicking anywhere selects it,
+          click area over the whole card, so clicking anywhere opens it,
           while keyboard users can still Tab to a real button. */}
       {onSelect && (
         <button

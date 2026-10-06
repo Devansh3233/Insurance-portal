@@ -68,11 +68,6 @@
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
-.policy-card.selected {
-  border-color: #1d4ed8;
-  box-shadow: 0 0 0 1px #1d4ed8;
-}
-
 .policy-card-select {
   margin-top: 16px;
   padding: 0;
@@ -100,28 +95,4 @@
 .policy-card-select:focus-visible::after {
   outline: 3px solid rgba(29, 78, 216, 0.4);
   outline-offset: 2px;
-}
-
-/* Status badges: green = Active, amber = Expiring Soon, red = Expired */
-.status-badge {
-  flex-shrink: 0;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.status-active {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.status-expiring-soon {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.status-expired {
-  background: #fee2e2;
-  color: #b91c1c;
 }
