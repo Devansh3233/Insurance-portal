@@ -5,6 +5,8 @@ import DashboardPage from './pages/DashboardPage'
 import MyPoliciesPage from './pages/MyPoliciesPage'
 import PolicyDetailsPage from './pages/PolicyDetailsPage'
 import type { NavItem } from './components/Sidebar'
+import { mockPolicies } from './data/mockPolicies'
+import type { Policy } from './data/mockPolicies'
 
 // The pages App can show. No router yet, so we track it in state.
 type Page = 'login' | 'signup' | 'dashboard' | 'policies' | 'policy-details'
@@ -15,6 +17,12 @@ const MOCK_USER_NAME = 'Devansh'
 
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>('login')
+
+  // The user's policies, kept in state so edits show up on every page.
+  // It starts from the mock data; edits last until the browser is refreshed.
+  // Later this will be loaded from (and saved to) the backend.
+  const [policies, setPolicies] = useState<Policy[]>(mockPolicies)
+
   // The policy clicked on My Policies. It lives here (not in MyPoliciesPage)
   // because the Policy Details page also needs it.
   const [selectedPolicyId, setSelectedPolicyId] = useState<number | null>(null)
@@ -24,6 +32,15 @@ function App() {
     setCurrentPage('policy-details')
     // Start the details page at the top, even if My Policies was scrolled down.
     window.scrollTo(0, 0)
+  }
+
+  // Replaces one policy with its edited version. map() builds a NEW array
+  // (React needs a new array to notice the change) and only the policy with
+  // the matching id is swapped; every other policy is kept as it was.
+  function handleUpdatePolicy(updated: Policy) {
+    setPolicies((current) =>
+      current.map((policy) => (policy.id === updated.id ? updated : policy)),
+    )
   }
 
   // Called when a sidebar link is clicked. Only pages that exist are handled;
@@ -47,6 +64,7 @@ function App() {
     return (
       <DashboardPage
         userName={MOCK_USER_NAME}
+        policies={policies}
         onNavigate={handleNavigate}
         onLogOutClick={handleLogOutClick}
       />
@@ -56,6 +74,7 @@ function App() {
   if (currentPage === 'policies') {
     return (
       <MyPoliciesPage
+        policies={policies}
         onNavigate={handleNavigate}
         onLogOutClick={handleLogOutClick}
         onSelectPolicy={handleSelectPolicy}
@@ -66,7 +85,9 @@ function App() {
   if (currentPage === 'policy-details') {
     return (
       <PolicyDetailsPage
+        policies={policies}
         policyId={selectedPolicyId}
+        onUpdatePolicy={handleUpdatePolicy}
         onBack={() => setCurrentPage('policies')}
         onNavigate={handleNavigate}
         onLogOutClick={handleLogOutClick}

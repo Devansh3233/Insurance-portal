@@ -1,16 +1,21 @@
+import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { formatDate, getPolicyStatus, mockPolicies } from '../data/mockPolicies'
+import type { Policy } from '../data/mockPolicies'
+import { formatDate, getPolicyStatus } from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import StatusBadge from '../components/StatusBadge'
+import PolicyEditForm from '../components/PolicyEditForm'
 // Reuse the Dashboard's layout and header styles so all pages match.
 import './DashboardPage.css'
 import './PolicyDetailsPage.css'
 
 type PolicyDetailsPageProps = {
-  // Only the id is passed in, and the page looks the policy up itself.
+  policies: Policy[]
+  // The page looks the policy up by id in the list from App.
   // Later this is where we'll load the policy from the backend by its id.
   policyId: number | null
+  onUpdatePolicy: (updated: Policy) => void
   onBack: () => void
   onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
@@ -38,9 +43,25 @@ function phoneHref(phone: string): string {
   return 'tel:' + phone.replace(/\D/g, '') // \D = "any character that is not a digit"
 }
 
-function PolicyDetailsPage({ policyId, onBack, onNavigate, onLogOutClick }: PolicyDetailsPageProps) {
+function PolicyDetailsPage({
+  policies,
+  policyId,
+  onUpdatePolicy,
+  onBack,
+  onNavigate,
+  onLogOutClick,
+}: PolicyDetailsPageProps) {
   // find() returns undefined if no policy has this id.
-  const policy = mockPolicies.find((item) => item.id === policyId)
+  const policy = policies.find((item) => item.id === policyId)
+
+  // true while the Edit Policy form is showing instead of the details.
+  const [isEditing, setIsEditing] = useState(false)
+
+  function handleSave(updated: Policy) {
+    onUpdatePolicy(updated) // App replaces the policy in its list
+    setIsEditing(false)
+    window.scrollTo(0, 0)
+  }
 
   return (
     <div className="dashboard-layout">
@@ -65,113 +86,134 @@ function PolicyDetailsPage({ policyId, onBack, onNavigate, onLogOutClick }: Poli
                 <h1 className="dashboard-title">{policy.company}</h1>
                 <p className="dashboard-subtitle">Policy {policy.policyNumber}</p>
               </div>
-              <StatusBadge status={getPolicyStatus(policy)} />
+              <div className="details-header-actions">
+                <StatusBadge status={getPolicyStatus(policy)} />
+                {!isEditing && (
+                  <button
+                    type="button"
+                    className="edit-policy-button"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    Edit Policy
+                  </button>
+                )}
+              </div>
             </header>
 
-            <div className="details-grid">
-              <section className="details-section">
-                <h2 className="details-section-title">Policy information</h2>
-                <dl className="details-list">
-                  <DetailRow label="Policy type">{policy.type}</DetailRow>
-                  <DetailRow label="Policy number">{policy.policyNumber}</DetailRow>
-                  <DetailRow label="Effective date">{formatDate(policy.effectiveDate)}</DetailRow>
-                  <DetailRow label="Expiration date">{formatDate(policy.expirationDate)}</DetailRow>
-                  <DetailRow label="Status">
-                    <StatusBadge status={getPolicyStatus(policy)} />
-                  </DetailRow>
-                </dl>
-              </section>
-
-              <section className="details-section">
-                <h2 className="details-section-title">Insured</h2>
-                <dl className="details-list">
-                  <DetailRow label="Insured name">{policy.insuredName}</DetailRow>
-                  {/* ?? means "use the right side if the left side is missing" */}
-                  <DetailRow label="Additional insured">
-                    {policy.additionalInsured ?? 'None'}
-                  </DetailRow>
-                </dl>
-              </section>
-
-              <section className="details-section">
-                <h2 className="details-section-title">Insurance company</h2>
-                <dl className="details-list">
-                  <DetailRow label="Company">{policy.company}</DetailRow>
-                  <DetailRow label="Phone">
-                    <a href={phoneHref(policy.companyContact.phone)}>
-                      {policy.companyContact.phone}
-                    </a>
-                  </DetailRow>
-                  <DetailRow label="Claims phone">
-                    {policy.companyContact.claimsPhone ? (
-                      <a href={phoneHref(policy.companyContact.claimsPhone)}>
-                        {policy.companyContact.claimsPhone}
-                      </a>
-                    ) : (
-                      'Not listed'
-                    )}
-                  </DetailRow>
-                  <DetailRow label="Email">
-                    <a href={'mailto:' + policy.companyContact.email}>
-                      {policy.companyContact.email}
-                    </a>
-                  </DetailRow>
-                  <DetailRow label="Website">
-                    {/* noopener noreferrer: the new tab can't control or see this page */}
-                    <a
-                      href={policy.companyContact.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {policy.companyContact.website}
-                    </a>
-                  </DetailRow>
-                </dl>
-              </section>
-
-              <section className="details-section">
-                <h2 className="details-section-title">Broker / Agent</h2>
-                {policy.broker ? (
+            {isEditing ? (
+              // Cancel just hides the form; its unsaved draft is thrown away with it.
+              <PolicyEditForm
+                policy={policy}
+                onSave={handleSave}
+                onCancel={() => setIsEditing(false)}
+              />
+            ) : (
+              <div className="details-grid">
+                <section className="details-section">
+                  <h2 className="details-section-title">Policy information</h2>
                   <dl className="details-list">
-                    <DetailRow label="Agency">{policy.broker.agencyName}</DetailRow>
-                    <DetailRow label="Agent">{policy.broker.agentName}</DetailRow>
+                    <DetailRow label="Policy type">{policy.type}</DetailRow>
+                    <DetailRow label="Policy number">{policy.policyNumber}</DetailRow>
+                    <DetailRow label="Effective date">{formatDate(policy.effectiveDate)}</DetailRow>
+                    <DetailRow label="Expiration date">{formatDate(policy.expirationDate)}</DetailRow>
+                    <DetailRow label="Status">
+                      <StatusBadge status={getPolicyStatus(policy)} />
+                    </DetailRow>
+                  </dl>
+                </section>
+
+                <section className="details-section">
+                  <h2 className="details-section-title">Insured</h2>
+                  <dl className="details-list">
+                    <DetailRow label="Insured name">{policy.insuredName}</DetailRow>
+                    {/* ?? means "use the right side if the left side is missing" */}
+                    <DetailRow label="Additional insured">
+                      {policy.additionalInsured ?? 'None'}
+                    </DetailRow>
+                  </dl>
+                </section>
+
+                <section className="details-section">
+                  <h2 className="details-section-title">Insurance company</h2>
+                  <dl className="details-list">
+                    <DetailRow label="Company">{policy.company}</DetailRow>
                     <DetailRow label="Phone">
-                      <a href={phoneHref(policy.broker.phone)}>{policy.broker.phone}</a>
+                      <a href={phoneHref(policy.companyContact.phone)}>
+                        {policy.companyContact.phone}
+                      </a>
+                    </DetailRow>
+                    <DetailRow label="Claims phone">
+                      {policy.companyContact.claimsPhone ? (
+                        <a href={phoneHref(policy.companyContact.claimsPhone)}>
+                          {policy.companyContact.claimsPhone}
+                        </a>
+                      ) : (
+                        'Not listed'
+                      )}
                     </DetailRow>
                     <DetailRow label="Email">
-                      <a href={'mailto:' + policy.broker.email}>{policy.broker.email}</a>
+                      <a href={'mailto:' + policy.companyContact.email}>
+                        {policy.companyContact.email}
+                      </a>
+                    </DetailRow>
+                    <DetailRow label="Website">
+                      {/* noopener noreferrer: the new tab can't control or see this page */}
+                      <a
+                        href={policy.companyContact.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {policy.companyContact.website}
+                      </a>
                     </DetailRow>
                   </dl>
-                ) : (
-                  <p className="details-empty">No broker or agent on file.</p>
-                )}
-              </section>
+                </section>
 
-              <section className="details-section">
-                <h2 className="details-section-title">What&apos;s covered</h2>
-                {/* The rows depend on the policy type (VIN for Auto, address for Home...),
-                    so we just display whatever label/value pairs the policy has. */}
-                {policy.coveredItem.length > 0 ? (
-                  <dl className="details-list">
-                    {policy.coveredItem.map((detail) => (
-                      <DetailRow key={detail.label} label={detail.label}>
-                        {detail.value}
+                <section className="details-section">
+                  <h2 className="details-section-title">Broker / Agent</h2>
+                  {policy.broker ? (
+                    <dl className="details-list">
+                      <DetailRow label="Agency">{policy.broker.agencyName}</DetailRow>
+                      <DetailRow label="Agent">{policy.broker.agentName}</DetailRow>
+                      <DetailRow label="Phone">
+                        <a href={phoneHref(policy.broker.phone)}>{policy.broker.phone}</a>
                       </DetailRow>
-                    ))}
-                  </dl>
-                ) : (
-                  <p className="details-empty">No coverage details on file.</p>
-                )}
-              </section>
+                      <DetailRow label="Email">
+                        <a href={'mailto:' + policy.broker.email}>{policy.broker.email}</a>
+                      </DetailRow>
+                    </dl>
+                  ) : (
+                    <p className="details-empty">No broker or agent on file.</p>
+                  )}
+                </section>
 
-              {/* Placeholder: real document storage comes in a later step. */}
-              <section className="details-section details-documents">
-                <h2 className="details-section-title">Documents</h2>
-                <p className="details-empty">
-                  No documents yet. Document upload is coming in a later step.
-                </p>
-              </section>
-            </div>
+                <section className="details-section">
+                  <h2 className="details-section-title">What&apos;s covered</h2>
+                  {/* The rows depend on the policy type (VIN for Auto, address for Home...),
+                      so we just display whatever label/value pairs the policy has. */}
+                  {policy.coveredItem.length > 0 ? (
+                    <dl className="details-list">
+                      {policy.coveredItem.map((detail) => (
+                        <DetailRow key={detail.label} label={detail.label}>
+                          {/* A field can be left blank in the edit form. */}
+                          {detail.value || 'Not provided'}
+                        </DetailRow>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p className="details-empty">No coverage details on file.</p>
+                  )}
+                </section>
+
+                {/* Placeholder: real document storage comes in a later step. */}
+                <section className="details-section details-documents">
+                  <h2 className="details-section-title">Documents</h2>
+                  <p className="details-empty">
+                    No documents yet. Document upload is coming in a later step.
+                  </p>
+                </section>
+              </div>
+            )}
           </>
         )}
       </main>

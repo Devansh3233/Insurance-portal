@@ -221,6 +221,28 @@ export const mockPolicies: Policy[] = [
   },
 ]
 
+// Which "What's covered" fields each policy type has. The labels match the
+// mock data above, so existing values show up in the edit form.
+export const COVERED_FIELDS: Record<PolicyType, string[]> = {
+  Auto: ['Year', 'Make', 'Model', 'VIN'],
+  Home: ['Property address', 'Property type'],
+  'Truck / Commercial Auto': ['Vehicle', 'VIN', 'USDOT number'],
+  Business: ['Business name', 'Business address'],
+  Life: ['Coverage amount', 'Beneficiary', 'Policy term'],
+  Health: ['Plan name', 'Member ID', 'Plan type'],
+  Other: ['Description'],
+}
+
+// Builds the covered-item list for a policy type, reusing any existing value
+// with the same label (e.g. VIN carries over when switching Auto -> Truck).
+// Fields the new type doesn't have are left out.
+export function buildCoveredItem(type: PolicyType, existing: CoveredDetail[]): CoveredDetail[] {
+  return COVERED_FIELDS[type].map((label) => {
+    const match = existing.find((detail) => detail.label === label)
+    return { label, value: match ? match.value : '' }
+  })
+}
+
 // A policy counts as "Expiring Soon" when it ends within this many days.
 const EXPIRING_SOON_DAYS = 30
 

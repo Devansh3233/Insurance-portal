@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { PolicyType } from '../data/mockPolicies'
-import { countByStatus, mockPolicies } from '../data/mockPolicies'
+import type { Policy, PolicyType } from '../data/mockPolicies'
+import { countByStatus } from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import PolicyCard from '../components/PolicyCard'
@@ -9,6 +9,7 @@ import './DashboardPage.css'
 
 type DashboardPageProps = {
   userName: string
+  policies: Policy[]
   onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
 }
@@ -21,11 +22,8 @@ function getGreeting(): string {
   return 'Good evening'
 }
 
-function DashboardPage({ userName, onNavigate, onLogOutClick }: DashboardPageProps) {
-  // Temporary: every user sees the same mock policies.
-  // Later this will be the logged-in user's policies loaded from the backend.
-  const policies = mockPolicies
-
+// policies comes from App, so edits made on Policy Details show up here too.
+function DashboardPage({ userName, policies, onNavigate, onLogOutClick }: DashboardPageProps) {
   // Which policy type is picked in the donut legend.
   // null means "no filter": show every policy.
   const [selectedType, setSelectedType] = useState<PolicyType | null>(null)

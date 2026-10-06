@@ -30,6 +30,36 @@
   gap: 16px;
 }
 
+/* Status badge and Edit Policy button, side by side */
+.details-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Outlined button, so it doesn't compete with the page title */
+.edit-policy-button {
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e3a8a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.edit-policy-button:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.edit-policy-button:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
 .details-type {
   margin: 0 0 4px;
   font-size: 12px;
@@ -117,8 +147,12 @@
   }
 }
 
-/* Phones: label above value */
+/* Phones: label above value, header actions under the title */
 @media (max-width: 480px) {
+  .details-header {
+    flex-direction: column;
+  }
+
   .detail-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { Policy, PolicyType } from '../data/mockPolicies'
-import { mockPolicies } from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import PolicyCard from '../components/PolicyCard'
@@ -9,6 +8,7 @@ import './DashboardPage.css'
 import './MyPoliciesPage.css'
 
 type MyPoliciesPageProps = {
+  policies: Policy[]
   onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
   // Tells App which policy was clicked, so it can show that policy's details.
@@ -31,11 +31,13 @@ function matchesSearch(policy: Policy, searchText: string): boolean {
   )
 }
 
-function MyPoliciesPage({ onNavigate, onLogOutClick, onSelectPolicy }: MyPoliciesPageProps) {
-  // Temporary: the same mock data the Dashboard uses (not a copy).
-  // Later this will be the logged-in user's policies loaded from the backend.
-  const policies = mockPolicies
-
+// policies comes from App (the same list the Dashboard uses), so edits show up here.
+function MyPoliciesPage({
+  policies,
+  onNavigate,
+  onLogOutClick,
+  onSelectPolicy,
+}: MyPoliciesPageProps) {
   // What the user has typed in the search box.
   const [searchText, setSearchText] = useState('')
   // The type picked in the dropdown.
