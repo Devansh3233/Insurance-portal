@@ -1,0 +1,70 @@
+/* Shared by VehicleListEditor and DriverListEditor in the Edit Policy form.
+   Inputs, labels and errors reuse .edit-field / .edit-grid / .edit-error
+   from PolicyEditForm.css. */
+
+.list-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* One vehicle or driver: a light grey box inside the white section card */
+.list-editor-item {
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.list-editor-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.list-editor-item-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* Red text button, since it removes something */
+.list-editor-remove-button {
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #b91c1c;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.list-editor-remove-button:hover {
+  background: #fee2e2;
+}
+
+/* Dashed outline so it reads as "add another one here" */
+.list-editor-add-button {
+  align-self: flex-start;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #ffffff;
+  border: 1px dashed #93c5fd;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.list-editor-add-button:hover {
+  background: #eff6ff;
+}
+
+.list-editor-remove-button:focus-visible,
+.list-editor-add-button:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}

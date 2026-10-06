@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Policy } from '../data/mockPolicies'
-import { formatDate, getPolicyStatus } from '../data/mockPolicies'
+import { formatDate, getPolicyStatus, isVehiclePolicy } from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import StatusBadge from '../components/StatusBadge'
@@ -38,6 +38,12 @@ function DetailRow({ label, children }: DetailRowProps) {
   )
 }
 
+// Shows only the last 4 characters of a license number, e.g. '•••• 0001'.
+// The full number is only visible inside the Edit Policy form.
+function maskLicenseNumber(licenseNumber: string): string {
+  return '•••• ' + licenseNumber.slice(-4) // slice(-4) = the last 4 characters
+}
+
 // 'tel:' links need just the digits: '(312) 555-0100' -> 'tel:3125550100'.
 function phoneHref(phone: string): string {
   return 'tel:' + phone.replace(/\D/g, '') // \D = "any character that is not a digit"
@@ -56,6 +62,14 @@ function PolicyDetailsPage({
 
   // true while the Edit Policy form is showing instead of the details.
   const [isEditing, setIsEditing] = useState(false)
+  // Set when the form is opened with "+ Add Vehicle" or "+ Add Driver",
+  // so it starts with a blank one of those. null for the normal Edit Policy button.
+  const [startWithNew, setStartWithNew] = useState<'vehicle' | 'driver' | null>(null)
+
+  function openEditForm(addNew: 'vehicle' | 'driver' | null) {
+    setStartWithNew(addNew)
+    setIsEditing(true)
+  }
 
   function handleSave(updated: Policy) {
     onUpdatePolicy(updated) // App replaces the policy in its list
@@ -92,7 +106,7 @@ function PolicyDetailsPage({
                   <button
                     type="button"
                     className="edit-policy-button"
-                    onClick={() => setIsEditing(true)}
+                    onClick={() => openEditForm(null)}
                   >
                     Edit Policy
                   </button>
@@ -104,6 +118,7 @@ function PolicyDetailsPage({
               // Cancel just hides the form; its unsaved draft is thrown away with it.
               <PolicyEditForm
                 policy={policy}
+                startWithNew={startWithNew}
                 onSave={handleSave}
                 onCancel={() => setIsEditing(false)}
               />
@@ -187,23 +202,90 @@ function PolicyDetailsPage({
                   )}
                 </section>
 
-                <section className="details-section">
-                  <h2 className="details-section-title">What&apos;s covered</h2>
-                  {/* The rows depend on the policy type (VIN for Auto, address for Home...),
-                      so we just display whatever label/value pairs the policy has. */}
-                  {policy.coveredItem.length > 0 ? (
-                    <dl className="details-list">
-                      {policy.coveredItem.map((detail) => (
-                        <DetailRow key={detail.label} label={detail.label}>
-                          {/* A field can be left blank in the edit form. */}
-                          {detail.value || 'Not provided'}
-                        </DetailRow>
-                      ))}
-                    </dl>
-                  ) : (
-                    <p className="details-empty">No coverage details on file.</p>
-                  )}
-                </section>
+                {/* Vehicle policies (Auto, Truck) list every covered vehicle. */}
+                {isVehiclePolicy(policy.type) && (
+                  <section className="details-section">
+                    <h2 className="details-section-title">Vehicles Covered</h2>
+                    {policy.vehicles && policy.vehicles.length > 0 ? (
+                      <ol className="entry-list">
+                        {policy.vehicles.map((vehicle, index) => (
+                          <li key={vehicle.id} className="entry-list-item">
+                            <p className="entry-list-number">Vehicle {index + 1}</p>
+                            <p className="entry-list-name">
+                              {vehicle.year} {vehicle.make} {vehicle.model}
+                            </p>
+                            <p className="entry-list-detail">VIN: {vehicle.vin}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="details-empty">No vehicles on file.</p>
+                    )}
+                    {/* Opens Edit Policy with a new blank vehicle already added. */}
+                    <button
+                      type="button"
+                      className="add-entry-button"
+                      onClick={() => openEditForm('vehicle')}
+                    >
+                      + Add Vehicle
+                    </button>
+                  </section>
+                )}
+
+                {/* Vehicle policies (Auto, Truck) also list their drivers. */}
+                {isVehiclePolicy(policy.type) && (
+                  <section className="details-section">
+                    <h2 className="details-section-title">Drivers</h2>
+                    {policy.drivers && policy.drivers.length > 0 ? (
+                      <ol className="entry-list">
+                        {policy.drivers.map((driver, index) => (
+                          <li key={driver.id} className="entry-list-item">
+                            <p className="entry-list-number">Driver {index + 1}</p>
+                            <p className="entry-list-name">{driver.name}</p>
+                            <p className="entry-list-detail">
+                              Date of birth: {formatDate(driver.dateOfBirth)}
+                            </p>
+                            <p className="entry-list-detail">
+                              License: {maskLicenseNumber(driver.licenseNumber)}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="details-empty">No drivers on file.</p>
+                    )}
+                    {/* Opens Edit Policy with a new blank driver already added. */}
+                    <button
+                      type="button"
+                      className="add-entry-button"
+                      onClick={() => openEditForm('driver')}
+                    >
+                      + Add Driver
+                    </button>
+                  </section>
+                )}
+
+                {/* Auto keeps everything in its vehicle list, so it has nothing to show here.
+                    Truck still shows its USDOT number. */}
+                {(!isVehiclePolicy(policy.type) || policy.coveredItem.length > 0) && (
+                  <section className="details-section">
+                    <h2 className="details-section-title">What&apos;s covered</h2>
+                    {/* The rows depend on the policy type (address for Home, plan for Health...),
+                        so we just display whatever label/value pairs the policy has. */}
+                    {policy.coveredItem.length > 0 ? (
+                      <dl className="details-list">
+                        {policy.coveredItem.map((detail) => (
+                          <DetailRow key={detail.label} label={detail.label}>
+                            {/* A field can be left blank in the edit form. */}
+                            {detail.value || 'Not provided'}
+                          </DetailRow>
+                        ))}
+                      </dl>
+                    ) : (
+                      <p className="details-empty">No coverage details on file.</p>
+                    )}
+                  </section>
+                )}
 
                 {/* Placeholder: real document storage comes in a later step. */}
                 <section className="details-section details-documents">

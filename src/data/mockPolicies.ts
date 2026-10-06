@@ -33,6 +33,26 @@ export type CoveredDetail = {
   value: string
 }
 
+// One vehicle on an Auto or Truck / Commercial Auto policy.
+// The id only needs to be unique within its policy; React uses it as the list key.
+export type Vehicle = {
+  id: number
+  year: string
+  make: string
+  model: string
+  vin: string
+}
+
+// One driver on an Auto or Truck / Commercial Auto policy.
+// Date of birth + license number are sensitive personal information: the
+// mock values are fictional, and a real backend must protect these fields.
+export type Driver = {
+  id: number
+  name: string
+  dateOfBirth: string // 'YYYY-MM-DD'
+  licenseNumber: string
+}
+
 // The shape of one policy. When we add a backend, the database
 // records should match this shape so the UI doesn't need to change.
 export type Policy = {
@@ -47,6 +67,9 @@ export type Policy = {
   companyContact: CompanyContact
   broker?: Broker // optional: some policies are bought directly from the company
   coveredItem: CoveredDetail[]
+  // Only used by policy types where isVehiclePolicy() is true:
+  vehicles?: Vehicle[]
+  drivers?: Driver[]
 }
 
 // Temporary mock data. All companies, people, numbers and addresses are fictional:
@@ -75,11 +98,11 @@ export const mockPolicies: Policy[] = [
       phone: '(312) 555-0118',
       email: 'maria.lopez@lakesideinsurance.example',
     },
-    coveredItem: [
-      { label: 'Year', value: '2022' },
-      { label: 'Make', value: 'Toyota' },
-      { label: 'Model', value: 'Camry' },
-      { label: 'VIN', value: 'MOCKVIN0000000001' },
+    coveredItem: [],
+    vehicles: [{ id: 1, year: '2022', make: 'Toyota', model: 'Camry', vin: 'MOCKVIN0000000001' }],
+    drivers: [
+      { id: 1, name: 'Devansh', dateOfBirth: '1998-03-14', licenseNumber: 'MOCK-DL-0001' },
+      { id: 2, name: 'Jordan Lee', dateOfBirth: '1997-09-02', licenseNumber: 'MOCK-DL-0002' },
     ],
   },
   {
@@ -193,10 +216,12 @@ export const mockPolicies: Policy[] = [
       phone: '(646) 555-0155',
       email: 'daniel.kim@crestlinebrokers.example',
     },
-    coveredItem: [
-      { label: 'Vehicle', value: '2021 Freightliner Cascadia' },
-      { label: 'VIN', value: 'MOCKVIN0000000006' },
-      { label: 'USDOT number', value: 'USDOT-MOCK-1182' },
+    coveredItem: [{ label: 'USDOT number', value: 'USDOT-MOCK-1182' }],
+    vehicles: [
+      { id: 1, year: '2021', make: 'Freightliner', model: 'Cascadia', vin: 'MOCKVIN0000000006' },
+    ],
+    drivers: [
+      { id: 1, name: 'Sam Ortiz', dateOfBirth: '1985-11-23', licenseNumber: 'MOCK-CDL-0006' },
     ],
   },
   {
@@ -212,21 +237,22 @@ export const mockPolicies: Policy[] = [
       email: 'care@pinecrestauto.example',
       website: 'https://www.pinecrestauto.example',
     },
-    coveredItem: [
-      { label: 'Year', value: '2018' },
-      { label: 'Make', value: 'Honda' },
-      { label: 'Model', value: 'Civic' },
-      { label: 'VIN', value: 'MOCKVIN0000000007' },
+    coveredItem: [],
+    vehicles: [{ id: 1, year: '2018', make: 'Honda', model: 'Civic', vin: 'MOCKVIN0000000007' }],
+    drivers: [
+      { id: 1, name: 'Devansh', dateOfBirth: '1998-03-14', licenseNumber: 'MOCK-DL-0001' },
     ],
   },
 ]
 
 // Which "What's covered" fields each policy type has. The labels match the
 // mock data above, so existing values show up in the edit form.
+// Vehicles are stored separately (see Policy.vehicles), so Auto has no fields here,
+// and Truck only keeps the USDOT number, which belongs to the company, not one truck.
 export const COVERED_FIELDS: Record<PolicyType, string[]> = {
-  Auto: ['Year', 'Make', 'Model', 'VIN'],
+  Auto: [],
   Home: ['Property address', 'Property type'],
-  'Truck / Commercial Auto': ['Vehicle', 'VIN', 'USDOT number'],
+  'Truck / Commercial Auto': ['USDOT number'],
   Business: ['Business name', 'Business address'],
   Life: ['Coverage amount', 'Beneficiary', 'Policy term'],
   Health: ['Plan name', 'Member ID', 'Plan type'],
@@ -241,6 +267,31 @@ export function buildCoveredItem(type: PolicyType, existing: CoveredDetail[]): C
     const match = existing.find((detail) => detail.label === label)
     return { label, value: match ? match.value : '' }
   })
+}
+
+// The policy types that list vehicles and drivers. Kept in one place so the
+// details page and the edit form always agree.
+export function isVehiclePolicy(type: PolicyType): boolean {
+  return type === 'Auto' || type === 'Truck / Commercial Auto'
+}
+
+// A new, empty vehicle whose id is one higher than any existing one,
+// so every vehicle in the list has a different id.
+export function createBlankVehicle(existing: Vehicle[]): Vehicle {
+  let highestId = 0
+  for (const vehicle of existing) {
+    if (vehicle.id > highestId) highestId = vehicle.id
+  }
+  return { id: highestId + 1, year: '', make: '', model: '', vin: '' }
+}
+
+// Same idea as createBlankVehicle, for drivers.
+export function createBlankDriver(existing: Driver[]): Driver {
+  let highestId = 0
+  for (const driver of existing) {
+    if (driver.id > highestId) highestId = driver.id
+  }
+  return { id: highestId + 1, name: '', dateOfBirth: '', licenseNumber: '' }
 }
 
 // A policy counts as "Expiring Soon" when it ends within this many days.
