@@ -294,6 +294,23 @@ export function createBlankDriver(existing: Driver[]): Driver {
   return { id: highestId + 1, name: '', dateOfBirth: '', licenseNumber: '' }
 }
 
+// An empty policy for the Add Policy form to start from. It begins as Auto
+// (the form adds one blank vehicle and driver); the user can change the type.
+// id 0 is a placeholder: App gives the policy its real id when it's created.
+export function createBlankPolicy(): Policy {
+  return {
+    id: 0,
+    type: 'Auto',
+    company: '',
+    policyNumber: '',
+    effectiveDate: '',
+    expirationDate: '',
+    insuredName: '',
+    companyContact: { phone: '', email: '', website: '' },
+    coveredItem: [],
+  }
+}
+
 // A policy counts as "Expiring Soon" when it ends within this many days.
 const EXPIRING_SOON_DAYS = 30
 

@@ -61,8 +61,12 @@ function DashboardPage({ userName, policies, onNavigate, onLogOutClick }: Dashbo
             </p>
           </div>
 
-          {/* UI only for now. The Add Policy form is a separate, later feature. */}
-          <button type="button" className="dashboard-add-button">
+          {/* Same destination as the sidebar's Add Policy link. */}
+          <button
+            type="button"
+            className="dashboard-add-button"
+            onClick={() => onNavigate('add-policy')}
+          >
             + Add Policy
           </button>
         </header>

@@ -79,6 +79,27 @@
   color: #dc2626;
 }
 
+/* "This policy has a broker or agent" checkbox */
+.edit-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #334155;
+  cursor: pointer;
+}
+
+.edit-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #1e3a8a;
+}
+
+/* Space between the checkbox and the broker fields below it */
+.edit-broker-grid {
+  margin-top: 16px;
+}
+
 /* ---------- Save / Cancel ---------- */
 
 .edit-actions {

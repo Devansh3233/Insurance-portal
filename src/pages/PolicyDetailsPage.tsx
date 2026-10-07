@@ -6,6 +6,8 @@ import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import StatusBadge from '../components/StatusBadge'
 import PolicyEditForm from '../components/PolicyEditForm'
+import PolicyDocuments from '../components/PolicyDocuments'
+import type { DocumentCategory, PolicyDocument } from '../components/PolicyDocuments'
 // Reuse the Dashboard's layout and header styles so all pages match.
 import './DashboardPage.css'
 import './PolicyDetailsPage.css'
@@ -15,7 +17,10 @@ type PolicyDetailsPageProps = {
   // The page looks the policy up by id in the list from App.
   // Later this is where we'll load the policy from the backend by its id.
   policyId: number | null
+  documents: PolicyDocument[] // only this policy's documents
   onUpdatePolicy: (updated: Policy) => void
+  onAddDocument: (policyId: number, file: File, category: DocumentCategory) => void
+  onDeleteDocument: (documentId: number) => void
   onBack: () => void
   onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
@@ -49,10 +54,21 @@ function phoneHref(phone: string): string {
   return 'tel:' + phone.replace(/\D/g, '') // \D = "any character that is not a digit"
 }
 
+// Website links typed by the user may not start with https://, e.g.
+// 'www.example.com'. Adding it makes the link work, and also means a link can
+// only ever go to a web page (never something like 'javascript:...').
+function websiteHref(website: string): string {
+  if (website.startsWith('https://') || website.startsWith('http://')) return website
+  return 'https://' + website
+}
+
 function PolicyDetailsPage({
   policies,
   policyId,
+  documents,
   onUpdatePolicy,
+  onAddDocument,
+  onDeleteDocument,
   onBack,
   onNavigate,
   onLogOutClick,
@@ -152,10 +168,15 @@ function PolicyDetailsPage({
                   <h2 className="details-section-title">Insurance company</h2>
                   <dl className="details-list">
                     <DetailRow label="Company">{policy.company}</DetailRow>
+                    {/* Contact details are optional, so each shows "Not listed" when blank. */}
                     <DetailRow label="Phone">
-                      <a href={phoneHref(policy.companyContact.phone)}>
-                        {policy.companyContact.phone}
-                      </a>
+                      {policy.companyContact.phone ? (
+                        <a href={phoneHref(policy.companyContact.phone)}>
+                          {policy.companyContact.phone}
+                        </a>
+                      ) : (
+                        'Not listed'
+                      )}
                     </DetailRow>
                     <DetailRow label="Claims phone">
                       {policy.companyContact.claimsPhone ? (
@@ -167,19 +188,27 @@ function PolicyDetailsPage({
                       )}
                     </DetailRow>
                     <DetailRow label="Email">
-                      <a href={'mailto:' + policy.companyContact.email}>
-                        {policy.companyContact.email}
-                      </a>
+                      {policy.companyContact.email ? (
+                        <a href={'mailto:' + policy.companyContact.email}>
+                          {policy.companyContact.email}
+                        </a>
+                      ) : (
+                        'Not listed'
+                      )}
                     </DetailRow>
                     <DetailRow label="Website">
-                      {/* noopener noreferrer: the new tab can't control or see this page */}
-                      <a
-                        href={policy.companyContact.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {policy.companyContact.website}
-                      </a>
+                      {policy.companyContact.website ? (
+                        // noopener noreferrer: the new tab can't control or see this page
+                        <a
+                          href={websiteHref(policy.companyContact.website)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {policy.companyContact.website}
+                        </a>
+                      ) : (
+                        'Not listed'
+                      )}
                     </DetailRow>
                   </dl>
                 </section>
@@ -191,10 +220,18 @@ function PolicyDetailsPage({
                       <DetailRow label="Agency">{policy.broker.agencyName}</DetailRow>
                       <DetailRow label="Agent">{policy.broker.agentName}</DetailRow>
                       <DetailRow label="Phone">
-                        <a href={phoneHref(policy.broker.phone)}>{policy.broker.phone}</a>
+                        {policy.broker.phone ? (
+                          <a href={phoneHref(policy.broker.phone)}>{policy.broker.phone}</a>
+                        ) : (
+                          'Not listed'
+                        )}
                       </DetailRow>
                       <DetailRow label="Email">
-                        <a href={'mailto:' + policy.broker.email}>{policy.broker.email}</a>
+                        {policy.broker.email ? (
+                          <a href={'mailto:' + policy.broker.email}>{policy.broker.email}</a>
+                        ) : (
+                          'Not listed'
+                        )}
                       </DetailRow>
                     </dl>
                   ) : (
@@ -287,13 +324,12 @@ function PolicyDetailsPage({
                   </section>
                 )}
 
-                {/* Placeholder: real document storage comes in a later step. */}
-                <section className="details-section details-documents">
-                  <h2 className="details-section-title">Documents</h2>
-                  <p className="details-empty">
-                    No documents yet. Document upload is coming in a later step.
-                  </p>
-                </section>
+                {/* Documents live in App's state (in memory only), not in the policy data. */}
+                <PolicyDocuments
+                  documents={documents}
+                  onUpload={(file, category) => onAddDocument(policy.id, file, category)}
+                  onDelete={onDeleteDocument}
+                />
               </div>
             )}
           </>

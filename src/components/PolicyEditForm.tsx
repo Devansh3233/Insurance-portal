@@ -9,30 +9,22 @@ import {
   isVehiclePolicy,
 } from '../data/mockPolicies'
 import VehicleListEditor from './VehicleListEditor'
-import type { VehicleErrors } from './VehicleListEditor'
 import DriverListEditor from './DriverListEditor'
-import type { DriverErrors } from './DriverListEditor'
+import CompanyBrokerFields from './CompanyBrokerFields'
+import { validate } from './policyFormValidation'
+import type { EditErrors } from './policyFormValidation'
 import './PolicyEditForm.css'
 
+// This one form is used both to edit a policy and to create a new one.
 type PolicyEditFormProps = {
   policy: Policy
+  // 'create' only changes the Save button's text; everything else is shared.
+  mode?: 'edit' | 'create'
   // Set when the form is opened from "+ Add Vehicle" or "+ Add Driver" on the
   // details page: the form starts with one extra blank entry ready to fill in.
   startWithNew?: 'vehicle' | 'driver' | null
   onSave: (updated: Policy) => void
   onCancel: () => void
-}
-
-// One optional error message per field that has rules.
-type EditErrors = {
-  policyNumber?: string
-  insuredName?: string
-  effectiveDate?: string
-  expirationDate?: string
-  vehicleList?: string // e.g. no vehicles at all
-  vehicles?: Record<number, VehicleErrors> // per vehicle, by vehicle id
-  driverList?: string
-  drivers?: Record<number, DriverErrors> // per driver, by driver id
 }
 
 const POLICY_TYPES = Object.keys(COVERED_FIELDS) as PolicyType[]
@@ -60,102 +52,13 @@ function startingDrivers(policy: Policy, addBlank: boolean): Driver[] | undefine
   return existing
 }
 
-// Today's date as 'YYYY-MM-DD' in the user's time zone, so it can be
-// compared with a date input's value. padStart turns '3' into '03'.
-function todayText(): string {
-  const today = new Date()
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-  return `${today.getFullYear()}-${month}-${day}`
-}
-
-// Checks every vehicle and returns errors only for the ones with blank fields.
-function validateVehicles(vehicles: Vehicle[]): Record<number, VehicleErrors> {
-  const result: Record<number, VehicleErrors> = {}
-
-  for (const vehicle of vehicles) {
-    const vehicleErrors: VehicleErrors = {}
-    if (vehicle.year.trim() === '') vehicleErrors.year = 'Year is required.'
-    if (vehicle.make.trim() === '') vehicleErrors.make = 'Make is required.'
-    if (vehicle.model.trim() === '') vehicleErrors.model = 'Model is required.'
-    if (vehicle.vin.trim() === '') vehicleErrors.vin = 'VIN is required.'
-
-    if (Object.keys(vehicleErrors).length > 0) {
-      result[vehicle.id] = vehicleErrors
-    }
-  }
-
-  return result
-}
-
-// Checks every driver; a date of birth can't be in the future.
-function validateDrivers(drivers: Driver[]): Record<number, DriverErrors> {
-  const result: Record<number, DriverErrors> = {}
-  const today = todayText()
-
-  for (const driver of drivers) {
-    const driverErrors: DriverErrors = {}
-    if (driver.name.trim() === '') driverErrors.name = 'Name is required.'
-    if (driver.dateOfBirth === '') {
-      driverErrors.dateOfBirth = 'Date of birth is required.'
-    } else if (driver.dateOfBirth > today) {
-      driverErrors.dateOfBirth = 'Date of birth cannot be in the future.'
-    }
-    if (driver.licenseNumber.trim() === '') {
-      driverErrors.licenseNumber = 'License number is required.'
-    }
-
-    if (Object.keys(driverErrors).length > 0) {
-      result[driver.id] = driverErrors
-    }
-  }
-
-  return result
-}
-
-function validate(draft: Policy): EditErrors {
-  const errors: EditErrors = {}
-
-  if (draft.policyNumber.trim() === '') {
-    errors.policyNumber = 'Policy number is required.'
-  }
-  if (draft.insuredName.trim() === '') {
-    errors.insuredName = 'Insured name is required.'
-  }
-  if (draft.effectiveDate === '') {
-    errors.effectiveDate = 'Effective date is required.'
-  }
-  if (draft.expirationDate === '') {
-    errors.expirationDate = 'Expiration date is required.'
-  } else if (draft.effectiveDate !== '' && draft.expirationDate <= draft.effectiveDate) {
-    // 'YYYY-MM-DD' strings sort in date order, so comparing them as text works.
-    errors.expirationDate = 'Expiration date must be after the effective date.'
-  }
-
-  if (isVehiclePolicy(draft.type)) {
-    const vehicles = draft.vehicles ?? []
-    if (vehicles.length === 0) {
-      errors.vehicleList = 'Add at least one vehicle.'
-    }
-    const vehicleErrors = validateVehicles(vehicles)
-    if (Object.keys(vehicleErrors).length > 0) {
-      errors.vehicles = vehicleErrors
-    }
-
-    const drivers = draft.drivers ?? []
-    if (drivers.length === 0) {
-      errors.driverList = 'Add at least one driver.'
-    }
-    const driverErrors = validateDrivers(drivers)
-    if (Object.keys(driverErrors).length > 0) {
-      errors.drivers = driverErrors
-    }
-  }
-
-  return errors
-}
-
-function PolicyEditForm({ policy, startWithNew = null, onSave, onCancel }: PolicyEditFormProps) {
+function PolicyEditForm({
+  policy,
+  mode = 'edit',
+  startWithNew = null,
+  onSave,
+  onCancel,
+}: PolicyEditFormProps) {
   // "draft" is a COPY of the policy that the inputs change. The real policy in
   // App is untouched until Save, which is why Cancel can simply throw it away.
   // buildCoveredItem makes sure every field for this type has an input.
@@ -232,10 +135,32 @@ function PolicyEditForm({ policy, startWithNew = null, onSave, onCancel }: Polic
       }))
     }
 
+    const claimsPhone = (draft.companyContact.claimsPhone ?? '').trim()
+
+    // A broker is only kept if the checkbox is on (draft.broker exists).
+    let broker = draft.broker
+    if (broker) {
+      broker = {
+        agencyName: broker.agencyName.trim(),
+        agentName: broker.agentName.trim(),
+        phone: broker.phone.trim(),
+        email: broker.email.trim(),
+      }
+    }
+
     onSave({
       ...draft,
       policyNumber: draft.policyNumber.trim(),
       insuredName: draft.insuredName.trim(),
+      company: draft.company.trim(),
+      companyContact: {
+        phone: draft.companyContact.phone.trim(),
+        email: draft.companyContact.email.trim(),
+        website: draft.companyContact.website.trim(),
+        // Optional: store nothing when it's left blank.
+        claimsPhone: claimsPhone === '' ? undefined : claimsPhone,
+      },
+      broker,
       // An empty box means "no additional insured", so store nothing.
       additionalInsured: additionalInsured === '' ? undefined : additionalInsured,
       coveredItem: draft.coveredItem.map((detail) => ({ ...detail, value: detail.value.trim() })),
@@ -356,6 +281,13 @@ function PolicyEditForm({ policy, startWithNew = null, onSave, onCancel }: Polic
         </div>
       </section>
 
+      <CompanyBrokerFields
+        draft={draft}
+        originalBroker={policy.broker}
+        errors={errors}
+        onChange={setDraft}
+      />
+
       {/* Auto has no fields here (only vehicles), so the section is skipped. */}
       {draft.coveredItem.length > 0 && (
         <section className="edit-section">
@@ -406,7 +338,7 @@ function PolicyEditForm({ policy, startWithNew = null, onSave, onCancel }: Polic
           Cancel
         </button>
         <button type="submit" className="edit-save-button">
-          Save Changes
+          {mode === 'create' ? 'Create Policy' : 'Save Changes'}
         </button>
       </div>
     </form>

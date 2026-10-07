@@ -4,12 +4,14 @@ import SignupPage from './pages/SignupPage'
 import DashboardPage from './pages/DashboardPage'
 import MyPoliciesPage from './pages/MyPoliciesPage'
 import PolicyDetailsPage from './pages/PolicyDetailsPage'
+import AddPolicyPage from './pages/AddPolicyPage'
 import type { NavItem } from './components/Sidebar'
+import type { DocumentCategory, PolicyDocument } from './components/PolicyDocuments'
 import { mockPolicies } from './data/mockPolicies'
 import type { Policy } from './data/mockPolicies'
 
 // The pages App can show. No router yet, so we track it in state.
-type Page = 'login' | 'signup' | 'dashboard' | 'policies' | 'policy-details'
+type Page = 'login' | 'signup' | 'dashboard' | 'policies' | 'policy-details' | 'add-policy'
 
 // Temporary mock name for the dashboard greeting.
 // Later this will come from the user's real account/profile data.
@@ -27,6 +29,14 @@ function App() {
   // because the Policy Details page also needs it.
   const [selectedPolicyId, setSelectedPolicyId] = useState<number | null>(null)
 
+  // Where the user was when they opened Add Policy, so Cancel can go back there.
+  const [pageBeforeAdd, setPageBeforeAdd] = useState<Page>('dashboard')
+
+  // Uploaded documents for ALL policies, each tagged with its policyId.
+  // Kept separate from the policy data, and only in memory: the files are
+  // gone after a page refresh. A backend with real file storage comes later.
+  const [documents, setDocuments] = useState<PolicyDocument[]>([])
+
   function handleSelectPolicy(policyId: number) {
     setSelectedPolicyId(policyId)
     setCurrentPage('policy-details')
@@ -43,11 +53,59 @@ function App() {
     )
   }
 
-  // Called when a sidebar link is clicked. Only pages that exist are handled;
-  // Add Policy and Profile / Settings are not built yet, so they do nothing.
+  // Adds a new policy with an id one higher than any existing one,
+  // then opens its details page.
+  function handleCreatePolicy(newPolicy: Policy) {
+    let highestId = 0
+    for (const policy of policies) {
+      if (policy.id > highestId) highestId = policy.id
+    }
+    const created = { ...newPolicy, id: highestId + 1 }
+
+    setPolicies([...policies, created])
+    setSelectedPolicyId(created.id)
+    setCurrentPage('policy-details')
+    window.scrollTo(0, 0)
+  }
+
+  // Keeps a document in memory. URL.createObjectURL gives the file a temporary
+  // link (only valid in this browser tab) so it can be opened or downloaded.
+  function handleAddDocument(policyId: number, file: File, category: DocumentCategory) {
+    let highestId = 0
+    for (const doc of documents) {
+      if (doc.id > highestId) highestId = doc.id
+    }
+
+    const newDocument: PolicyDocument = {
+      id: highestId + 1,
+      policyId,
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size,
+      uploadedAt: new Date().toISOString(),
+      category,
+      url: URL.createObjectURL(file),
+    }
+    setDocuments([...documents, newDocument])
+  }
+
+  function handleDeleteDocument(documentId: number) {
+    const doc = documents.find((item) => item.id === documentId)
+    // Release the temporary link so the browser can free the file's memory.
+    if (doc) URL.revokeObjectURL(doc.url)
+    setDocuments(documents.filter((item) => item.id !== documentId))
+  }
+
+  // Called when a sidebar link (or the Dashboard's Add Policy button) is clicked.
+  // Profile / Settings is not built yet, so it does nothing.
   function handleNavigate(item: NavItem) {
     if (item === 'dashboard' || item === 'policies') {
       setCurrentPage(item)
+    }
+    if (item === 'add-policy' && currentPage !== 'add-policy') {
+      setPageBeforeAdd(currentPage)
+      setCurrentPage('add-policy')
+      window.scrollTo(0, 0)
     }
   }
 
@@ -87,8 +145,24 @@ function App() {
       <PolicyDetailsPage
         policies={policies}
         policyId={selectedPolicyId}
+        // Only this policy's documents are passed down.
+        documents={documents.filter((doc) => doc.policyId === selectedPolicyId)}
         onUpdatePolicy={handleUpdatePolicy}
+        onAddDocument={handleAddDocument}
+        onDeleteDocument={handleDeleteDocument}
         onBack={() => setCurrentPage('policies')}
+        onNavigate={handleNavigate}
+        onLogOutClick={handleLogOutClick}
+      />
+    )
+  }
+
+  if (currentPage === 'add-policy') {
+    return (
+      <AddPolicyPage
+        onCreatePolicy={handleCreatePolicy}
+        // Cancel: nothing was added, just go back where the user came from.
+        onCancel={() => setCurrentPage(pageBeforeAdd)}
         onNavigate={handleNavigate}
         onLogOutClick={handleLogOutClick}
       />

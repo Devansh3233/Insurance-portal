@@ -1,0 +1,183 @@
+/* Documents section on Policy Details. The card itself uses .details-section
+   from PolicyDetailsPage.css. */
+
+/* ---------- Upload row ---------- */
+
+.doc-upload {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.doc-upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doc-upload-file {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-upload-field label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+}
+
+.doc-upload-field select,
+.doc-upload-field input[type='file'] {
+  max-width: 100%;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.doc-upload-field select:focus,
+.doc-upload-field input[type='file']:focus-visible {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+/* Same navy as the other primary buttons */
+.doc-upload-button {
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #1e3a8a;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.doc-upload-button:hover {
+  background: #1e40af;
+}
+
+.doc-error {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #dc2626;
+}
+
+/* ---------- Document list ---------- */
+
+.doc-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* File details on the left, buttons on the right */
+.doc-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #f1f5f9;
+}
+
+.doc-info {
+  min-width: 0;
+}
+
+.doc-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.doc-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* Small grey label, e.g. "Insurance Card" */
+.doc-category {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+.doc-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Open / Download look like text links; Delete is red */
+.doc-action {
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: #1d4ed8;
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.doc-action:hover {
+  background: #eff6ff;
+}
+
+.doc-delete {
+  color: #b91c1c;
+}
+
+.doc-delete:hover {
+  background: #fee2e2;
+}
+
+.doc-upload-button:focus-visible,
+.doc-action:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
+.doc-session-note {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 600px) {
+  /* Stack category, file and button; button full width */
+  .doc-upload {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Buttons move under the file details */
+  .doc-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .doc-actions {
+    margin-left: -8px; /* line the first link up with the text above */
+  }
+}
