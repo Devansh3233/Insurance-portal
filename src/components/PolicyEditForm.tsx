@@ -11,8 +11,14 @@ import {
 import VehicleListEditor from './VehicleListEditor'
 import DriverListEditor from './DriverListEditor'
 import CompanyBrokerFields from './CompanyBrokerFields'
-import { validate } from './policyFormValidation'
-import type { EditErrors } from './policyFormValidation'
+import PaymentFields from './PaymentFields'
+import {
+  fromPaymentText,
+  toPaymentText,
+  validate,
+  validatePayment,
+} from './policyFormValidation'
+import type { EditErrors, PaymentText } from './policyFormValidation'
 import './PolicyEditForm.css'
 
 // This one form is used both to edit a policy and to create a new one.
@@ -68,6 +74,9 @@ function PolicyEditForm({
     vehicles: startingVehicles(policy, startWithNew === 'vehicle'),
     drivers: startingDrivers(policy, startWithNew === 'driver'),
   })
+  // The payment fields as typed (text), kept apart from the draft because the
+  // saved policy stores money as numbers. Converted when the form is saved.
+  const [paymentText, setPaymentText] = useState<PaymentText>(toPaymentText(policy.payment))
   const [errors, setErrors] = useState<EditErrors>({})
 
   function handleTypeChange(newType: PolicyType) {
@@ -111,7 +120,8 @@ function PolicyEditForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const newErrors = validate(draft)
+    // { ...a, ...b } combines both sets of error messages into one object.
+    const newErrors = { ...validate(draft), ...validatePayment(paymentText) }
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
@@ -161,6 +171,7 @@ function PolicyEditForm({
         claimsPhone: claimsPhone === '' ? undefined : claimsPhone,
       },
       broker,
+      payment: fromPaymentText(paymentText),
       // An empty box means "no additional insured", so store nothing.
       additionalInsured: additionalInsured === '' ? undefined : additionalInsured,
       coveredItem: draft.coveredItem.map((detail) => ({ ...detail, value: detail.value.trim() })),
@@ -287,6 +298,8 @@ function PolicyEditForm({
         errors={errors}
         onChange={setDraft}
       />
+
+      <PaymentFields paymentText={paymentText} errors={errors} onChange={setPaymentText} />
 
       {/* Auto has no fields here (only vehicles), so the section is skipped. */}
       {draft.coveredItem.length > 0 && (

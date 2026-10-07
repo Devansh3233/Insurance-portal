@@ -43,6 +43,46 @@ export type Vehicle = {
   vin: string
 }
 
+export type PaymentFrequency = 'Paid in full' | 'Monthly' | 'Quarterly' | 'Semi-annually' | 'Other'
+
+export type PaymentMethodType =
+  | 'Visa'
+  | 'Mastercard'
+  | 'American Express'
+  | 'Discover'
+  | 'Bank Account'
+  | 'Other'
+
+// Lists for the form's dropdowns, in display order.
+export const PAYMENT_FREQUENCIES: PaymentFrequency[] = [
+  'Paid in full',
+  'Monthly',
+  'Quarterly',
+  'Semi-annually',
+  'Other',
+]
+export const PAYMENT_METHOD_TYPES: PaymentMethodType[] = [
+  'Visa',
+  'Mastercard',
+  'American Express',
+  'Discover',
+  'Bank Account',
+  'Other',
+]
+
+// What a policy costs and how the customer pays for it.
+// This is payment INFORMATION only, not payment processing.
+// SECURITY: never store a full card number, CVV or bank account number here;
+// only the method type and the last 4 digits, for recognising which card it is.
+export type Payment = {
+  premium: number // total premium for the policy term, in dollars
+  frequency: PaymentFrequency
+  paymentAmount: number // each installment, in dollars
+  methodType: PaymentMethodType
+  methodLast4?: string // exactly 4 digits; not used for 'Other'
+  nextPaymentDate?: string // 'YYYY-MM-DD'; not used when 'Paid in full'
+}
+
 // One driver on an Auto or Truck / Commercial Auto policy.
 // Date of birth + license number are sensitive personal information: the
 // mock values are fictional, and a real backend must protect these fields.
@@ -66,6 +106,7 @@ export type Policy = {
   additionalInsured?: string
   companyContact: CompanyContact
   broker?: Broker // optional: some policies are bought directly from the company
+  payment?: Payment // optional in the type so older data still works; the form requires it
   coveredItem: CoveredDetail[]
   // Only used by policy types where isVehiclePolicy() is true:
   vehicles?: Vehicle[]
@@ -84,6 +125,14 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'AUT-48213-07',
     effectiveDate: '2026-03-15',
     expirationDate: '2027-03-15',
+    payment: {
+      premium: 1248,
+      frequency: 'Monthly',
+      paymentAmount: 104,
+      methodType: 'Visa',
+      methodLast4: '4821',
+      nextPaymentDate: '2026-11-15',
+    },
     insuredName: 'Devansh',
     additionalInsured: 'Jordan Lee',
     companyContact: {
@@ -112,6 +161,14 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'HOM-90341-22',
     effectiveDate: '2025-11-01',
     expirationDate: '2026-11-01',
+    payment: {
+      premium: 1860,
+      frequency: 'Quarterly',
+      paymentAmount: 465,
+      methodType: 'Bank Account',
+      methodLast4: '5678',
+      nextPaymentDate: '2026-10-15',
+    },
     insuredName: 'Devansh',
     additionalInsured: 'Jordan Lee',
     companyContact: {
@@ -138,6 +195,14 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'LIF-11872-55',
     effectiveDate: '2019-06-20',
     expirationDate: '2049-06-20',
+    payment: {
+      premium: 540,
+      frequency: 'Monthly',
+      paymentAmount: 45,
+      methodType: 'Mastercard',
+      methodLast4: '1234',
+      nextPaymentDate: '2026-11-01',
+    },
     insuredName: 'Devansh',
     companyContact: {
       phone: '(800) 555-0130',
@@ -157,6 +222,13 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'BUS-30057-14',
     effectiveDate: '2025-09-01',
     expirationDate: '2026-09-01',
+    payment: {
+      premium: 3200,
+      frequency: 'Paid in full',
+      paymentAmount: 3200,
+      methodType: 'Bank Account',
+      methodLast4: '9012',
+    },
     insuredName: 'Brightline Studio LLC',
     additionalInsured: 'Harbor Point Properties (landlord)',
     companyContact: {
@@ -183,6 +255,14 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'HLT-66520-08',
     effectiveDate: '2026-01-01',
     expirationDate: '2026-12-31',
+    payment: {
+      premium: 4800,
+      frequency: 'Monthly',
+      paymentAmount: 400,
+      methodType: 'Visa',
+      methodLast4: '7733',
+      nextPaymentDate: '2026-11-01',
+    },
     insuredName: 'Devansh',
     companyContact: {
       phone: '(888) 555-0160',
@@ -203,6 +283,14 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'TRK-72419-31',
     effectiveDate: '2025-10-20',
     expirationDate: '2026-10-20',
+    payment: {
+      premium: 9600,
+      frequency: 'Semi-annually',
+      paymentAmount: 4800,
+      methodType: 'American Express',
+      methodLast4: '3005',
+      nextPaymentDate: '2026-10-20',
+    },
     insuredName: 'Ridgeway Freight LLC',
     companyContact: {
       phone: '(214) 555-0170',
@@ -231,6 +319,13 @@ export const mockPolicies: Policy[] = [
     policyNumber: 'AUT-15560-42',
     effectiveDate: '2025-08-15',
     expirationDate: '2026-08-15',
+    payment: {
+      premium: 980,
+      frequency: 'Paid in full',
+      paymentAmount: 980,
+      methodType: 'Discover',
+      methodLast4: '4417',
+    },
     insuredName: 'Devansh',
     companyContact: {
       phone: '(415) 555-0180',
@@ -329,6 +424,18 @@ export function formatDate(dateText: string): string {
     day: 'numeric',
     year: 'numeric',
   })
+}
+
+// Shows dollars like '$1,248.00'. Intl.NumberFormat is built into JavaScript
+// and adds the $ sign, thousands commas and two decimal places for us.
+export function formatMoney(amount: number): string {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
+}
+
+// 'Visa •••• 4821', 'Bank Account •••• 5678', or just 'Other'.
+export function describePaymentMethod(payment: Payment): string {
+  if (payment.methodType === 'Other' || !payment.methodLast4) return payment.methodType
+  return `${payment.methodType} •••• ${payment.methodLast4}`
 }
 
 // The status is calculated from the expiration date instead of being stored,

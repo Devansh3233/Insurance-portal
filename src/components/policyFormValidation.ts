@@ -1,7 +1,14 @@
 // Validation rules for the policy form (used by both Edit Policy and Add Policy).
 // Kept in their own file so the form component stays a manageable size and the
 // rules live in exactly one place.
-import type { Driver, Policy, Vehicle } from '../data/mockPolicies'
+import type {
+  Driver,
+  Payment,
+  PaymentFrequency,
+  PaymentMethodType,
+  Policy,
+  Vehicle,
+} from '../data/mockPolicies'
 import { isVehiclePolicy } from '../data/mockPolicies'
 import type { VehicleErrors } from './VehicleListEditor'
 import type { DriverErrors } from './DriverListEditor'
@@ -19,6 +26,101 @@ export type EditErrors = {
   vehicles?: Record<number, VehicleErrors> // per vehicle, by vehicle id
   driverList?: string
   drivers?: Record<number, DriverErrors> // per driver, by driver id
+  paymentPremium?: string
+  paymentAmount?: string
+  paymentLast4?: string
+  paymentNextDate?: string
+}
+
+// ---------------------------------------------------------------------------
+// Premium & Payment
+// ---------------------------------------------------------------------------
+
+// The payment fields exactly as typed. Money boxes hold TEXT while typing
+// (e.g. '12.' halfway through '12.50'); they become numbers on Save.
+export type PaymentText = {
+  premium: string
+  frequency: PaymentFrequency
+  paymentAmount: string
+  methodType: PaymentMethodType
+  methodLast4: string
+  nextPaymentDate: string
+}
+
+// Fills the form from a policy's saved payment, or starts blank.
+export function toPaymentText(payment: Payment | undefined): PaymentText {
+  if (!payment) {
+    return {
+      premium: '',
+      frequency: 'Monthly',
+      paymentAmount: '',
+      methodType: 'Visa',
+      methodLast4: '',
+      nextPaymentDate: '',
+    }
+  }
+  return {
+    premium: String(payment.premium),
+    frequency: payment.frequency,
+    paymentAmount: String(payment.paymentAmount),
+    methodType: payment.methodType,
+    methodLast4: payment.methodLast4 ?? '',
+    nextPaymentDate: payment.nextPaymentDate ?? '',
+  }
+}
+
+// Turns '1,248.50' or '$1248.5' into 1248.5. Returns null if it isn't a
+// plain dollar amount (at most 2 decimal places).
+export function parseMoney(text: string): number | null {
+  const cleaned = text.trim().replace('$', '').replaceAll(',', '')
+  // ^\d+ = one or more digits, (\.\d{1,2})? = an optional dot with 1-2 digits
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null
+  return Number(cleaned)
+}
+
+// Only call this after validatePayment() found no errors.
+export function fromPaymentText(text: PaymentText): Payment {
+  return {
+    premium: parseMoney(text.premium) ?? 0,
+    frequency: text.frequency,
+    paymentAmount: parseMoney(text.paymentAmount) ?? 0,
+    methodType: text.methodType,
+    // 'Other' has no card/account digits; 'Paid in full' has no next payment.
+    methodLast4: text.methodType === 'Other' ? undefined : text.methodLast4.trim(),
+    nextPaymentDate:
+      text.frequency === 'Paid in full' || text.nextPaymentDate === ''
+        ? undefined
+        : text.nextPaymentDate,
+  }
+}
+
+function checkMoney(text: string, fieldName: string): string | undefined {
+  const amount = parseMoney(text)
+  if (text.trim() === '') return `${fieldName} is required.`
+  if (amount === null) return `Enter ${fieldName.toLowerCase()} as a dollar amount, e.g. 1248.00.`
+  if (amount <= 0) return `${fieldName} must be more than $0.`
+  return undefined
+}
+
+export function validatePayment(text: PaymentText): EditErrors {
+  const errors: EditErrors = {}
+
+  const premiumError = checkMoney(text.premium, 'Premium')
+  if (premiumError) errors.paymentPremium = premiumError
+
+  const amountError = checkMoney(text.paymentAmount, 'Payment amount')
+  if (amountError) errors.paymentAmount = amountError
+
+  // Exactly 4 digits: we only ever keep the last 4, never a full number.
+  if (text.methodType !== 'Other' && !/^\d{4}$/.test(text.methodLast4.trim())) {
+    errors.paymentLast4 = 'Enter exactly the last 4 digits.'
+  }
+
+  if (text.frequency !== 'Paid in full' && text.nextPaymentDate === '') {
+    errors.paymentNextDate = 'Next payment date is required.'
+  }
+
+  return errors
 }
 
 // Today's date as 'YYYY-MM-DD' in the user's time zone, so it can be

@@ -1,5 +1,10 @@
 import type { Policy } from '../data/mockPolicies'
-import { formatDate, getPolicyStatus } from '../data/mockPolicies'
+import {
+  describePaymentMethod,
+  formatDate,
+  formatMoney,
+  getPolicyStatus,
+} from '../data/mockPolicies'
 import StatusBadge from './StatusBadge'
 import './PolicyCard.css'
 
@@ -36,6 +41,21 @@ function PolicyCard({ policy, onSelect }: PolicyCardProps) {
           <dt>Expires</dt>
           <dd>{formatDate(policy.expirationDate)}</dd>
         </div>
+        {/* What the policy costs and which payment method it's on. */}
+        {policy.payment && (
+          <>
+            <div>
+              <dt>Premium</dt>
+              <dd>{formatMoney(policy.payment.premium)}</dd>
+            </div>
+            <div>
+              <dt>Payment</dt>
+              <dd>
+                {describePaymentMethod(policy.payment)} · {policy.payment.frequency}
+              </dd>
+            </div>
+          </>
+        )}
       </dl>
 
       {/* Only shown when the card is selectable. CSS stretches this button's

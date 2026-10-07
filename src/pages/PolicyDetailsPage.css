@@ -60,6 +60,11 @@
   outline-offset: 2px;
 }
 
+/* A button at the bottom of a section card, e.g. "Edit Payment Information" */
+.details-section-button {
+  margin-top: 16px;
+}
+
 .details-type {
   margin: 0 0 4px;
   font-size: 12px;

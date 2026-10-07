@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Policy } from '../data/mockPolicies'
-import { formatDate, getPolicyStatus, isVehiclePolicy } from '../data/mockPolicies'
+import {
+  describePaymentMethod,
+  formatDate,
+  formatMoney,
+  getPolicyStatus,
+  isVehiclePolicy,
+} from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import StatusBadge from '../components/StatusBadge'
@@ -237,6 +243,38 @@ function PolicyDetailsPage({
                   ) : (
                     <p className="details-empty">No broker or agent on file.</p>
                   )}
+                </section>
+
+                {/* Payment INFORMATION only: what the policy costs and how it's paid. */}
+                <section className="details-section">
+                  <h2 className="details-section-title">Premium &amp; Payment</h2>
+                  {policy.payment ? (
+                    <dl className="details-list">
+                      <DetailRow label="Premium">{formatMoney(policy.payment.premium)}</DetailRow>
+                      <DetailRow label="Payment frequency">{policy.payment.frequency}</DetailRow>
+                      <DetailRow label="Payment amount">
+                        {formatMoney(policy.payment.paymentAmount)}
+                      </DetailRow>
+                      <DetailRow label="Payment method">
+                        {describePaymentMethod(policy.payment)}
+                      </DetailRow>
+                      <DetailRow label="Next payment">
+                        {policy.payment.nextPaymentDate
+                          ? formatDate(policy.payment.nextPaymentDate)
+                          : '—'}
+                      </DetailRow>
+                    </dl>
+                  ) : (
+                    <p className="details-empty">No payment information on file.</p>
+                  )}
+                  {/* Opens the Edit Policy form, which includes the payment fields. */}
+                  <button
+                    type="button"
+                    className="edit-policy-button details-section-button"
+                    onClick={() => openEditForm(null)}
+                  >
+                    Edit Payment Information
+                  </button>
                 </section>
 
                 {/* Vehicle policies (Auto, Truck) list every covered vehicle. */}

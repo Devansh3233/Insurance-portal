@@ -1,5 +1,6 @@
 import type { Broker, CompanyContact, Policy } from '../data/mockPolicies'
 import type { EditErrors } from './policyFormValidation'
+import FormTextField from './FormTextField'
 
 type CompanyBrokerFieldsProps = {
   draft: Policy
@@ -9,42 +10,6 @@ type CompanyBrokerFieldsProps = {
   errors: EditErrors
   // Like the list editors, this hands back the whole updated draft.
   onChange: (updated: Policy) => void
-}
-
-type TextFieldProps = {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  type?: string
-  optional?: boolean
-  error?: string
-}
-
-// One labelled input with an optional error message. Used only in this file,
-// so it lives here instead of in its own file.
-function TextField({ id, label, value, onChange, type = 'text', optional, error }: TextFieldProps) {
-  return (
-    <div className="edit-field">
-      <label htmlFor={id}>
-        {label} {optional && <span className="edit-optional">(optional)</span>}
-      </label>
-      <input
-        id={id}
-        type={type}
-        className={error ? 'input-error' : ''}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? id + '-error' : undefined}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {error && (
-        <p id={id + '-error'} className="edit-error">
-          {error}
-        </p>
-      )}
-    </div>
-  )
 }
 
 const BLANK_BROKER: Broker = { agencyName: '', agentName: '', phone: '', email: '' }
@@ -70,14 +35,14 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
       <section className="edit-section">
         <h2 className="edit-section-title">Insurance company</h2>
         <div className="edit-grid">
-          <TextField
+          <FormTextField
             id="edit-company"
             label="Company name"
             value={draft.company}
             onChange={(value) => onChange({ ...draft, company: value })}
             error={errors.companyName}
           />
-          <TextField
+          <FormTextField
             id="edit-company-phone"
             label="Phone"
             type="tel"
@@ -85,7 +50,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             value={draft.companyContact.phone}
             onChange={(value) => updateContact('phone', value)}
           />
-          <TextField
+          <FormTextField
             id="edit-company-email"
             label="Email"
             type="email"
@@ -93,7 +58,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             value={draft.companyContact.email}
             onChange={(value) => updateContact('email', value)}
           />
-          <TextField
+          <FormTextField
             id="edit-company-website"
             label="Website"
             type="url"
@@ -101,7 +66,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             value={draft.companyContact.website}
             onChange={(value) => updateContact('website', value)}
           />
-          <TextField
+          <FormTextField
             id="edit-company-claims"
             label="Claims phone"
             type="tel"
@@ -125,21 +90,21 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
 
         {draft.broker && (
           <div className="edit-grid edit-broker-grid">
-            <TextField
+            <FormTextField
               id="edit-broker-agency"
               label="Agency name"
               value={draft.broker.agencyName}
               onChange={(value) => updateBroker('agencyName', value)}
               error={errors.brokerAgencyName}
             />
-            <TextField
+            <FormTextField
               id="edit-broker-agent"
               label="Agent name"
               value={draft.broker.agentName}
               onChange={(value) => updateBroker('agentName', value)}
               error={errors.brokerAgentName}
             />
-            <TextField
+            <FormTextField
               id="edit-broker-phone"
               label="Phone"
               type="tel"
@@ -147,7 +112,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
               value={draft.broker.phone}
               onChange={(value) => updateBroker('phone', value)}
             />
-            <TextField
+            <FormTextField
               id="edit-broker-email"
               label="Email"
               type="email"
