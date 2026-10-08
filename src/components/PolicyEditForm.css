@@ -20,6 +20,13 @@
   color: #0f172a;
 }
 
+/* A short explanation under a section title */
+.edit-intro {
+  margin: -8px 0 16px;
+  font-size: 14px;
+  color: #64748b;
+}
+
 /* Two fields per row on wider screens */
 .edit-grid {
   display: grid;

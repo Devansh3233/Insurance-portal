@@ -94,7 +94,8 @@ export function fromPaymentText(text: PaymentText): Payment {
   }
 }
 
-function checkMoney(text: string, fieldName: string): string | undefined {
+// Shared by the policy form and the renewal form.
+export function checkMoney(text: string, fieldName: string): string | undefined {
   const amount = parseMoney(text)
   if (text.trim() === '') return `${fieldName} is required.`
   if (amount === null) return `Enter ${fieldName.toLowerCase()} as a dollar amount, e.g. 1248.00.`
@@ -232,4 +233,76 @@ export function validate(draft: Policy): EditErrors {
   }
 
   return errors
+}
+
+// ---------------------------------------------------------------------------
+// Renewal
+// ---------------------------------------------------------------------------
+
+// The renewal form's fields as typed.
+export type RenewalText = {
+  policyNumber: string // insurers sometimes issue a new number at renewal
+  effectiveDate: string
+  expirationDate: string
+  premium: string
+  frequency: PaymentFrequency
+  paymentAmount: string
+}
+
+export type RenewalErrors = {
+  policyNumber?: string
+  effectiveDate?: string
+  expirationDate?: string
+  premium?: string
+  paymentAmount?: string
+}
+
+// Same date and money rules as the policy form.
+export function validateRenewal(text: RenewalText): RenewalErrors {
+  const errors: RenewalErrors = {}
+
+  if (text.policyNumber.trim() === '') {
+    errors.policyNumber = 'Policy number is required.'
+  }
+  if (text.effectiveDate === '') {
+    errors.effectiveDate = 'New effective date is required.'
+  }
+  if (text.expirationDate === '') {
+    errors.expirationDate = 'New expiration date is required.'
+  } else if (text.effectiveDate !== '' && text.expirationDate <= text.effectiveDate) {
+    errors.expirationDate = 'Expiration date must be after the effective date.'
+  }
+
+  const premiumError = checkMoney(text.premium, 'Premium')
+  if (premiumError) errors.premium = premiumError
+
+  const amountError = checkMoney(text.paymentAmount, 'Payment amount')
+  if (amountError) errors.paymentAmount = amountError
+
+  return errors
+}
+
+// Returns the SAME policy (same id) with the renewal applied. Nothing is copied
+// into a new policy. Only call this after validateRenewal() found no errors.
+export function applyRenewal(policy: Policy, text: RenewalText): Policy {
+  const payment: Payment = {
+    premium: parseMoney(text.premium) ?? 0,
+    frequency: text.frequency,
+    paymentAmount: parseMoney(text.paymentAmount) ?? 0,
+    // The payment method doesn't change with a renewal.
+    methodType: policy.payment?.methodType ?? 'Other',
+    methodLast4: policy.payment?.methodLast4,
+    // The first payment of the new term is due when it starts; it can be
+    // changed afterwards with Edit Payment Information.
+    nextPaymentDate: text.frequency === 'Paid in full' ? undefined : text.effectiveDate,
+  }
+
+  return {
+    ...policy,
+    policyNumber: text.policyNumber.trim(),
+    effectiveDate: text.effectiveDate,
+    expirationDate: text.expirationDate,
+    payment,
+    renewed: true,
+  }
 }

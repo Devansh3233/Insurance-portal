@@ -107,6 +107,7 @@ export type Policy = {
   companyContact: CompanyContact
   broker?: Broker // optional: some policies are bought directly from the company
   payment?: Payment // optional in the type so older data still works; the form requires it
+  renewed?: boolean // true once the customer has saved a renewal (see getRenewalStatus)
   coveredItem: CoveredDetail[]
   // Only used by policy types where isVehiclePolicy() is true:
   vehicles?: Vehicle[]
@@ -456,6 +457,20 @@ export function getPolicyStatus(policy: Policy): PolicyStatus {
     return 'Expiring Soon'
   }
   return 'Active'
+}
+
+export type RenewalStatus = 'Upcoming' | 'Renewed' | 'Expired'
+
+// Builds on getPolicyStatus so the two can never disagree:
+// - Expired:  the policy is past its expiration date.
+// - Renewed:  the customer saved a renewal and the new term isn't ending soon.
+// - Upcoming: everything else. Once a renewed term gets within 30 days of
+//   ending, it shows Upcoming again, ready for next year's renewal.
+export function getRenewalStatus(policy: Policy): RenewalStatus {
+  const status = getPolicyStatus(policy)
+  if (status === 'Expired') return 'Expired'
+  if (policy.renewed && status === 'Active') return 'Renewed'
+  return 'Upcoming'
 }
 
 // Used by both the summary cards and the status chart, so they always agree.

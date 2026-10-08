@@ -6,12 +6,14 @@ import {
   formatDate,
   formatMoney,
   getPolicyStatus,
+  getRenewalStatus,
   isVehiclePolicy,
 } from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import StatusBadge from '../components/StatusBadge'
 import PolicyEditForm from '../components/PolicyEditForm'
+import RenewalForm from '../components/RenewalForm'
 import PolicyDocuments from '../components/PolicyDocuments'
 import type { DocumentCategory, PolicyDocument } from '../components/PolicyDocuments'
 // Reuse the Dashboard's layout and header styles so all pages match.
@@ -81,6 +83,7 @@ function PolicyDetailsPage({
 }: PolicyDetailsPageProps) {
   // find() returns undefined if no policy has this id.
   const policy = policies.find((item) => item.id === policyId)
+  const renewalStatus = policy ? getRenewalStatus(policy) : 'Upcoming'
 
   // true while the Edit Policy form is showing instead of the details.
   const [isEditing, setIsEditing] = useState(false)
@@ -88,14 +91,34 @@ function PolicyDetailsPage({
   // so it starts with a blank one of those. null for the normal Edit Policy button.
   const [startWithNew, setStartWithNew] = useState<'vehicle' | 'driver' | null>(null)
 
+  // true while the Renew Policy form is showing instead of the details.
+  const [isRenewing, setIsRenewing] = useState(false)
+  // Confirmation shown after a renewal is saved ('' = nothing to show).
+  const [savedMessage, setSavedMessage] = useState('')
+
   function openEditForm(addNew: 'vehicle' | 'driver' | null) {
     setStartWithNew(addNew)
+    setSavedMessage('')
     setIsEditing(true)
+  }
+
+  function openRenewalForm() {
+    setSavedMessage('')
+    setIsRenewing(true)
+    window.scrollTo(0, 0)
   }
 
   function handleSave(updated: Policy) {
     onUpdatePolicy(updated) // App replaces the policy in its list
     setIsEditing(false)
+    window.scrollTo(0, 0)
+  }
+
+  // Same update path as Edit: the SAME policy (same id) is replaced, never duplicated.
+  function handleRenewalSave(renewed: Policy) {
+    onUpdatePolicy(renewed)
+    setIsRenewing(false)
+    setSavedMessage('Policy renewal information saved.')
     window.scrollTo(0, 0)
   }
 
@@ -124,7 +147,7 @@ function PolicyDetailsPage({
               </div>
               <div className="details-header-actions">
                 <StatusBadge status={getPolicyStatus(policy)} />
-                {!isEditing && (
+                {!isEditing && !isRenewing && (
                   <button
                     type="button"
                     className="edit-policy-button"
@@ -136,15 +159,33 @@ function PolicyDetailsPage({
               </div>
             </header>
 
-            {isEditing ? (
-              // Cancel just hides the form; its unsaved draft is thrown away with it.
+            {/* The page shows ONE of: the edit form, the renewal form, or the details.
+                Cancel just hides a form; its unsaved changes are thrown away with it. */}
+            {isEditing && (
               <PolicyEditForm
                 policy={policy}
                 startWithNew={startWithNew}
                 onSave={handleSave}
                 onCancel={() => setIsEditing(false)}
               />
-            ) : (
+            )}
+
+            {isRenewing && (
+              <RenewalForm
+                policy={policy}
+                onSave={handleRenewalSave}
+                onCancel={() => setIsRenewing(false)}
+              />
+            )}
+
+            {savedMessage && !isEditing && !isRenewing && (
+              // role="status" lets screen readers announce the message.
+              <p className="details-saved-message" role="status">
+                {savedMessage}
+              </p>
+            )}
+
+            {!isEditing && !isRenewing && (
               <div className="details-grid">
                 <section className="details-section">
                   <h2 className="details-section-title">Policy information</h2>
@@ -275,6 +316,31 @@ function PolicyDetailsPage({
                   >
                     Edit Payment Information
                   </button>
+                </section>
+
+                {/* A record of the customer's renewal. It does not renew with the insurer. */}
+                <section className="details-section">
+                  <h2 className="details-section-title">Renewal</h2>
+                  <dl className="details-list">
+                    <DetailRow label="Current expiration">
+                      {formatDate(policy.expirationDate)}
+                    </DetailRow>
+                    <DetailRow label="Renewal status">
+                      <span className={'renewal-badge renewal-' + renewalStatus.toLowerCase()}>
+                        {renewalStatus}
+                      </span>
+                    </DetailRow>
+                  </dl>
+                  {/* Already renewed for this term? Then there's nothing to renew yet. */}
+                  {renewalStatus !== 'Renewed' && (
+                    <button
+                      type="button"
+                      className="edit-policy-button details-section-button"
+                      onClick={openRenewalForm}
+                    >
+                      Renew Policy
+                    </button>
+                  )}
                 </section>
 
                 {/* Vehicle policies (Auto, Truck) list every covered vehicle. */}

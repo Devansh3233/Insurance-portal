@@ -65,6 +65,41 @@
   margin-top: 16px;
 }
 
+/* Renewal status pill: green = Renewed, blue = Upcoming, red = Expired */
+.renewal-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.renewal-renewed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.renewal-upcoming {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.renewal-expired {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Green confirmation after a renewal is saved */
+.details-saved-message {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+}
+
 .details-type {
   margin: 0 0 4px;
   font-size: 12px;
