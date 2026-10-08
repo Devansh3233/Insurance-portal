@@ -68,6 +68,23 @@ function App() {
     window.scrollTo(0, 0)
   }
 
+  // Removes a policy for good (there's no archive or undo in V1).
+  // filter() builds a NEW array without that policy, like the other updates.
+  function handleDeletePolicy(policyId: number) {
+    setPolicies(policies.filter((policy) => policy.id !== policyId))
+
+    // Its documents go too. Otherwise a policy added later could get the same
+    // id (highest id + 1) and wrongly show the deleted policy's files.
+    for (const doc of documents) {
+      if (doc.policyId === policyId) URL.revokeObjectURL(doc.url)
+    }
+    setDocuments(documents.filter((doc) => doc.policyId !== policyId))
+
+    setSelectedPolicyId(null)
+    setCurrentPage('policies')
+    window.scrollTo(0, 0)
+  }
+
   // Keeps a document in memory. URL.createObjectURL gives the file a temporary
   // link (only valid in this browser tab) so it can be opened or downloaded.
   function handleAddDocument(policyId: number, file: File, category: DocumentCategory) {
@@ -148,6 +165,7 @@ function App() {
         // Only this policy's documents are passed down.
         documents={documents.filter((doc) => doc.policyId === selectedPolicyId)}
         onUpdatePolicy={handleUpdatePolicy}
+        onDeletePolicy={handleDeletePolicy}
         onAddDocument={handleAddDocument}
         onDeleteDocument={handleDeleteDocument}
         onBack={() => setCurrentPage('policies')}

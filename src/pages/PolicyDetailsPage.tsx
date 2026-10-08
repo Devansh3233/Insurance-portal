@@ -14,6 +14,7 @@ import type { NavItem } from '../components/Sidebar'
 import StatusBadge from '../components/StatusBadge'
 import PolicyEditForm from '../components/PolicyEditForm'
 import RenewalForm from '../components/RenewalForm'
+import ConfirmDialog from '../components/ConfirmDialog'
 import PolicyDocuments from '../components/PolicyDocuments'
 import type { DocumentCategory, PolicyDocument } from '../components/PolicyDocuments'
 // Reuse the Dashboard's layout and header styles so all pages match.
@@ -27,6 +28,7 @@ type PolicyDetailsPageProps = {
   policyId: number | null
   documents: PolicyDocument[] // only this policy's documents
   onUpdatePolicy: (updated: Policy) => void
+  onDeletePolicy: (policyId: number) => void
   onAddDocument: (policyId: number, file: File, category: DocumentCategory) => void
   onDeleteDocument: (documentId: number) => void
   onBack: () => void
@@ -75,6 +77,7 @@ function PolicyDetailsPage({
   policyId,
   documents,
   onUpdatePolicy,
+  onDeletePolicy,
   onAddDocument,
   onDeleteDocument,
   onBack,
@@ -95,6 +98,9 @@ function PolicyDetailsPage({
   const [isRenewing, setIsRenewing] = useState(false)
   // Confirmation shown after a renewal is saved ('' = nothing to show).
   const [savedMessage, setSavedMessage] = useState('')
+  // true while the "Delete this policy?" box is open. Nothing is deleted
+  // until the customer presses Delete Policy inside that box.
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
   function openEditForm(addNew: 'vehicle' | 'driver' | null) {
     setStartWithNew(addNew)
@@ -148,16 +154,35 @@ function PolicyDetailsPage({
               <div className="details-header-actions">
                 <StatusBadge status={getPolicyStatus(policy)} />
                 {!isEditing && !isRenewing && (
-                  <button
-                    type="button"
-                    className="edit-policy-button"
-                    onClick={() => openEditForm(null)}
-                  >
-                    Edit Policy
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="edit-policy-button"
+                      onClick={() => openEditForm(null)}
+                    >
+                      Edit Policy
+                    </button>
+                    {/* Secondary on purpose: it only opens the confirmation box. */}
+                    <button
+                      type="button"
+                      className="delete-policy-button"
+                      onClick={() => setShowDeleteConfirm(true)}
+                    >
+                      Delete Policy
+                    </button>
+                  </>
                 )}
               </div>
             </header>
+
+            <ConfirmDialog
+              open={showDeleteConfirm}
+              title="Delete this policy?"
+              message="This will remove this policy and its associated information from your policy list. This action cannot be undone."
+              confirmLabel="Delete Policy"
+              onConfirm={() => onDeletePolicy(policy.id)}
+              onCancel={() => setShowDeleteConfirm(false)}
+            />
 
             {/* The page shows ONE of: the edit form, the renewal form, or the details.
                 Cancel just hides a form; its unsaved changes are thrown away with it. */}

@@ -36,6 +36,7 @@
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
+  flex-wrap: wrap; /* badge + Edit + Delete can move onto two lines if space is tight */
 }
 
 /* Outlined button, so it doesn't compete with the page title */
@@ -57,6 +58,28 @@
 
 .edit-policy-button:focus-visible {
   outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
+/* Quiet red text button: visible, but less prominent than Edit Policy */
+.delete-policy-button {
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #b91c1c;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.delete-policy-button:hover {
+  background: #fee2e2;
+}
+
+.delete-policy-button:focus-visible {
+  outline: 3px solid rgba(220, 38, 38, 0.4);
   outline-offset: 2px;
 }
 
