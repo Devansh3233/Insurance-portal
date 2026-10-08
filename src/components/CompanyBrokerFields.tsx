@@ -49,6 +49,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             optional
             value={draft.companyContact.phone}
             onChange={(value) => updateContact('phone', value)}
+            error={errors.companyPhone}
           />
           <FormTextField
             id="edit-company-email"
@@ -57,6 +58,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             optional
             value={draft.companyContact.email}
             onChange={(value) => updateContact('email', value)}
+            error={errors.companyEmail}
           />
           <FormTextField
             id="edit-company-website"
@@ -73,6 +75,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             optional
             value={draft.companyContact.claimsPhone ?? ''}
             onChange={(value) => updateContact('claimsPhone', value)}
+            error={errors.claimsPhone}
           />
         </div>
       </section>
@@ -111,6 +114,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
               optional
               value={draft.broker.phone}
               onChange={(value) => updateBroker('phone', value)}
+              error={errors.brokerPhone}
             />
             <FormTextField
               id="edit-broker-email"
@@ -119,6 +123,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
               optional
               value={draft.broker.email}
               onChange={(value) => updateBroker('email', value)}
+              error={errors.brokerEmail}
             />
           </div>
         )}

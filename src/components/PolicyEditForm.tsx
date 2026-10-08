@@ -13,6 +13,7 @@ import DriverListEditor from './DriverListEditor'
 import CompanyBrokerFields from './CompanyBrokerFields'
 import PaymentFields from './PaymentFields'
 import {
+  formatPhone,
   fromPaymentText,
   toPaymentText,
   validate,
@@ -145,7 +146,8 @@ function PolicyEditForm({
       }))
     }
 
-    const claimsPhone = (draft.companyContact.claimsPhone ?? '').trim()
+    // Phones are saved in one format: '(312) 555-0100'.
+    const claimsPhone = formatPhone(draft.companyContact.claimsPhone ?? '')
 
     // A broker is only kept if the checkbox is on (draft.broker exists).
     let broker = draft.broker
@@ -153,7 +155,7 @@ function PolicyEditForm({
       broker = {
         agencyName: broker.agencyName.trim(),
         agentName: broker.agentName.trim(),
-        phone: broker.phone.trim(),
+        phone: formatPhone(broker.phone),
         email: broker.email.trim(),
       }
     }
@@ -164,7 +166,7 @@ function PolicyEditForm({
       insuredName: draft.insuredName.trim(),
       company: draft.company.trim(),
       companyContact: {
-        phone: draft.companyContact.phone.trim(),
+        phone: formatPhone(draft.companyContact.phone),
         email: draft.companyContact.email.trim(),
         website: draft.companyContact.website.trim(),
         // Optional: store nothing when it's left blank.

@@ -20,8 +20,13 @@ export type EditErrors = {
   effectiveDate?: string
   expirationDate?: string
   companyName?: string
+  companyPhone?: string
+  companyEmail?: string
+  claimsPhone?: string
   brokerAgencyName?: string
   brokerAgentName?: string
+  brokerPhone?: string
+  brokerEmail?: string
   vehicleList?: string // e.g. no vehicles at all
   vehicles?: Record<number, VehicleErrors> // per vehicle, by vehicle id
   driverList?: string
@@ -124,6 +129,47 @@ export function validatePayment(text: PaymentText): EditErrors {
   return errors
 }
 
+// ---------------------------------------------------------------------------
+// Phone and email (optional fields, but if filled in they must be valid)
+// ---------------------------------------------------------------------------
+
+// "something@something.something", the same check the Signup page uses.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Only digits plus the usual separators: spaces, ( ) . and -
+const PHONE_ALLOWED_CHARACTERS = /^[\d\s().-]*$/
+
+// Returns an error message, or undefined if the phone is blank or valid.
+// '3125550100', '312-555-0100' and '(312) 555-0100' are all accepted.
+export function checkPhone(phone: string): string | undefined {
+  const text = phone.trim()
+  if (text === '') return undefined // optional
+
+  const digits = text.replace(/\D/g, '') // \D = "any character that is not a digit"
+  if (!PHONE_ALLOWED_CHARACTERS.test(text) || digits.length !== 10) {
+    return 'Enter a 10-digit phone number.'
+  }
+  return undefined
+}
+
+// Saves every phone the same way: '312-555-0100' -> '(312) 555-0100'.
+// Only call it after checkPhone() said the number is OK.
+export function formatPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  if (digits === '') return ''
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
+}
+
+// Returns an error message, or undefined if the email is blank or valid.
+export function checkEmail(email: string): string | undefined {
+  const text = email.trim()
+  if (text === '') return undefined // optional
+  if (!EMAIL_PATTERN.test(text)) {
+    return 'Enter a valid email address, e.g. name@company.com.'
+  }
+  return undefined
+}
+
 // Today's date as 'YYYY-MM-DD' in the user's time zone, so it can be
 // compared with a date input's value. padStart turns '3' into '03'.
 export function todayText(): string {
@@ -201,6 +247,13 @@ export function validate(draft: Policy): EditErrors {
   if (draft.company.trim() === '') {
     errors.companyName = 'Insurance company name is required.'
   }
+  // Optional, but must be a valid 10-digit phone / email if filled in.
+  const companyPhoneError = checkPhone(draft.companyContact.phone)
+  if (companyPhoneError) errors.companyPhone = companyPhoneError
+  const claimsPhoneError = checkPhone(draft.companyContact.claimsPhone ?? '')
+  if (claimsPhoneError) errors.claimsPhone = claimsPhoneError
+  const companyEmailError = checkEmail(draft.companyContact.email)
+  if (companyEmailError) errors.companyEmail = companyEmailError
 
   // A broker is optional, but if one is added it needs an agency and an agent.
   if (draft.broker) {
@@ -210,6 +263,10 @@ export function validate(draft: Policy): EditErrors {
     if (draft.broker.agentName.trim() === '') {
       errors.brokerAgentName = 'Agent name is required.'
     }
+    const brokerPhoneError = checkPhone(draft.broker.phone)
+    if (brokerPhoneError) errors.brokerPhone = brokerPhoneError
+    const brokerEmailError = checkEmail(draft.broker.email)
+    if (brokerEmailError) errors.brokerEmail = brokerEmailError
   }
 
   if (isVehiclePolicy(draft.type)) {

@@ -7,8 +7,11 @@ import PolicyDetailsPage from './pages/PolicyDetailsPage'
 import AddPolicyPage from './pages/AddPolicyPage'
 import type { NavItem } from './components/Sidebar'
 import type { DocumentCategory, PolicyDocument } from './components/PolicyDocuments'
+import ContactsDialog from './components/ContactsDialog'
 import { mockPolicies } from './data/mockPolicies'
 import type { Policy } from './data/mockPolicies'
+import { mockContacts } from './data/mockContacts'
+import type { Contact, ContactKind } from './data/mockContacts'
 
 // The pages App can show. No router yet, so we track it in state.
 type Page = 'login' | 'signup' | 'dashboard' | 'policies' | 'policy-details' | 'add-policy'
@@ -36,6 +39,26 @@ function App() {
   // Kept separate from the policy data, and only in memory: the files are
   // gone after a page refresh. A backend with real file storage comes later.
   const [documents, setDocuments] = useState<PolicyDocument[]>([])
+
+  // The broker and carrier directory (separate from policies), in memory only.
+  const [contacts, setContacts] = useState<Contact[]>(mockContacts)
+  // Which Contacts pop-up is open: 'broker', 'carrier', or null for none.
+  const [openContacts, setOpenContacts] = useState<ContactKind | null>(null)
+
+  // Adds a contact with an id one higher than any existing one.
+  function handleAddContact(newContact: Omit<Contact, 'id'>) {
+    let highestId = 0
+    for (const contact of contacts) {
+      if (contact.id > highestId) highestId = contact.id
+    }
+    setContacts([...contacts, { ...newContact, id: highestId + 1 }])
+  }
+
+  // Removes one contact. Policies keep their own copy of company/broker
+  // details, so no policy changes.
+  function handleDeleteContact(contactId: number) {
+    setContacts(contacts.filter((contact) => contact.id !== contactId))
+  }
 
   function handleSelectPolicy(policyId: number) {
     setSelectedPolicyId(policyId)
@@ -116,6 +139,10 @@ function App() {
   // Called when a sidebar link (or the Dashboard's Add Policy button) is clicked.
   // Profile / Settings is not built yet, so it does nothing.
   function handleNavigate(item: NavItem) {
+    // Brokers / Carriers open a pop-up over the current page; no page change.
+    if (item === 'brokers') setOpenContacts('broker')
+    if (item === 'carriers') setOpenContacts('carrier')
+
     if (item === 'dashboard' || item === 'policies') {
       setCurrentPage(item)
     }
@@ -131,67 +158,89 @@ function App() {
     setCurrentPage('login')
   }
 
-  if (currentPage === 'signup') {
-    return <SignupPage onLoginClick={() => setCurrentPage('login')} />
-  }
+  // Picks the page to show. No router yet, so this is a simple chain of ifs.
+  function renderPage() {
+    if (currentPage === 'signup') {
+      return <SignupPage onLoginClick={() => setCurrentPage('login')} />
+    }
 
-  if (currentPage === 'dashboard') {
-    return (
-      <DashboardPage
-        userName={MOCK_USER_NAME}
-        policies={policies}
-        onNavigate={handleNavigate}
-        onLogOutClick={handleLogOutClick}
-      />
-    )
-  }
+    if (currentPage === 'dashboard') {
+      return (
+        <DashboardPage
+          userName={MOCK_USER_NAME}
+          policies={policies}
+          onNavigate={handleNavigate}
+          onLogOutClick={handleLogOutClick}
+        />
+      )
+    }
 
-  if (currentPage === 'policies') {
-    return (
-      <MyPoliciesPage
-        policies={policies}
-        onNavigate={handleNavigate}
-        onLogOutClick={handleLogOutClick}
-        onSelectPolicy={handleSelectPolicy}
-      />
-    )
-  }
+    if (currentPage === 'policies') {
+      return (
+        <MyPoliciesPage
+          policies={policies}
+          onNavigate={handleNavigate}
+          onLogOutClick={handleLogOutClick}
+          onSelectPolicy={handleSelectPolicy}
+        />
+      )
+    }
 
-  if (currentPage === 'policy-details') {
-    return (
-      <PolicyDetailsPage
-        policies={policies}
-        policyId={selectedPolicyId}
-        // Only this policy's documents are passed down.
-        documents={documents.filter((doc) => doc.policyId === selectedPolicyId)}
-        onUpdatePolicy={handleUpdatePolicy}
-        onDeletePolicy={handleDeletePolicy}
-        onAddDocument={handleAddDocument}
-        onDeleteDocument={handleDeleteDocument}
-        onBack={() => setCurrentPage('policies')}
-        onNavigate={handleNavigate}
-        onLogOutClick={handleLogOutClick}
-      />
-    )
-  }
+    if (currentPage === 'policy-details') {
+      return (
+        <PolicyDetailsPage
+          policies={policies}
+          policyId={selectedPolicyId}
+          // Only this policy's documents are passed down.
+          documents={documents.filter((doc) => doc.policyId === selectedPolicyId)}
+          onUpdatePolicy={handleUpdatePolicy}
+          onDeletePolicy={handleDeletePolicy}
+          onAddDocument={handleAddDocument}
+          onDeleteDocument={handleDeleteDocument}
+          onBack={() => setCurrentPage('policies')}
+          onNavigate={handleNavigate}
+          onLogOutClick={handleLogOutClick}
+        />
+      )
+    }
 
-  if (currentPage === 'add-policy') {
+    if (currentPage === 'add-policy') {
+      return (
+        <AddPolicyPage
+          onCreatePolicy={handleCreatePolicy}
+          // Cancel: nothing was added, just go back where the user came from.
+          onCancel={() => setCurrentPage(pageBeforeAdd)}
+          onNavigate={handleNavigate}
+          onLogOutClick={handleLogOutClick}
+        />
+      )
+    }
+
     return (
-      <AddPolicyPage
-        onCreatePolicy={handleCreatePolicy}
-        // Cancel: nothing was added, just go back where the user came from.
-        onCancel={() => setCurrentPage(pageBeforeAdd)}
-        onNavigate={handleNavigate}
-        onLogOutClick={handleLogOutClick}
+      <LoginPage
+        onSignUpClick={() => setCurrentPage('signup')}
+        onLogin={() => setCurrentPage('dashboard')}
       />
     )
   }
 
   return (
-    <LoginPage
-      onSignUpClick={() => setCurrentPage('signup')}
-      onLogin={() => setCurrentPage('dashboard')}
-    />
+    <>
+      {renderPage()}
+
+      {/* The Brokers / Carriers pop-up sits on top of whichever page is showing.
+          It only exists while open, so its "Add new" form starts fresh each time. */}
+      {openContacts !== null && (
+        <ContactsDialog
+          key={openContacts}
+          kind={openContacts}
+          contacts={contacts}
+          onAdd={handleAddContact}
+          onDelete={handleDeleteContact}
+          onClose={() => setOpenContacts(null)}
+        />
+      )}
+    </>
   )
 }
 

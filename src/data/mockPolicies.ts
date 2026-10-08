@@ -433,6 +433,20 @@ export function formatMoney(amount: number): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
 }
 
+// 'tel:' links need just the digits: '(312) 555-0100' -> 'tel:3125550100'.
+// Used by Policy Details and the Contacts pop-up.
+export function phoneHref(phone: string): string {
+  return 'tel:' + phone.replace(/\D/g, '') // \D = "any character that is not a digit"
+}
+
+// Website links typed by the user may not start with https://, e.g.
+// 'www.example.com'. Adding it makes the link work, and also means a link can
+// only ever go to a web page (never something like 'javascript:...').
+export function websiteHref(website: string): string {
+  if (website.startsWith('https://') || website.startsWith('http://')) return website
+  return 'https://' + website
+}
+
 // 'Visa •••• 4821', 'Bank Account •••• 5678', or just 'Other'.
 export function describePaymentMethod(payment: Payment): string {
   if (payment.methodType === 'Other' || !payment.methodLast4) return payment.methodType

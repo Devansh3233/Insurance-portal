@@ -8,6 +8,8 @@ import {
   getPolicyStatus,
   getRenewalStatus,
   isVehiclePolicy,
+  phoneHref,
+  websiteHref,
 } from '../data/mockPolicies'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
@@ -57,19 +59,6 @@ function DetailRow({ label, children }: DetailRowProps) {
 // The full number is only visible inside the Edit Policy form.
 function maskLicenseNumber(licenseNumber: string): string {
   return '•••• ' + licenseNumber.slice(-4) // slice(-4) = the last 4 characters
-}
-
-// 'tel:' links need just the digits: '(312) 555-0100' -> 'tel:3125550100'.
-function phoneHref(phone: string): string {
-  return 'tel:' + phone.replace(/\D/g, '') // \D = "any character that is not a digit"
-}
-
-// Website links typed by the user may not start with https://, e.g.
-// 'www.example.com'. Adding it makes the link work, and also means a link can
-// only ever go to a web page (never something like 'javascript:...').
-function websiteHref(website: string): string {
-  if (website.startsWith('https://') || website.startsWith('http://')) return website
-  return 'https://' + website
 }
 
 function PolicyDetailsPage({

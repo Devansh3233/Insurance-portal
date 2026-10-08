@@ -1,7 +1,15 @@
+import { useState } from 'react'
 import './Sidebar.css'
 
-// The sections the sidebar can highlight.
-export type NavItem = 'dashboard' | 'policies' | 'add-policy' | 'profile'
+// Everything the sidebar can report to App when clicked.
+// 'brokers' and 'carriers' open the Contacts pop-up instead of a page.
+export type NavItem =
+  | 'dashboard'
+  | 'policies'
+  | 'add-policy'
+  | 'profile'
+  | 'brokers'
+  | 'carriers'
 
 type SidebarProps = {
   activeItem: NavItem
@@ -18,6 +26,9 @@ const mainLinks: { id: NavItem; label: string }[] = [
 ]
 
 function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
+  // Whether the Contacts dropdown is open (showing Brokers and Carriers).
+  const [contactsOpen, setContactsOpen] = useState(false)
+
   // Builds the class for a nav button, adding "active" for the current section.
   function linkClassName(id: NavItem): string {
     return id === activeItem ? 'sidebar-link active' : 'sidebar-link'
@@ -45,6 +56,41 @@ function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
             {link.label}
           </button>
         ))}
+
+        {/* Contacts dropdown. aria-expanded tells screen readers if it's open. */}
+        <div className="sidebar-group">
+          <button
+            type="button"
+            className="sidebar-link sidebar-group-toggle"
+            aria-expanded={contactsOpen}
+            aria-controls="sidebar-contacts"
+            onClick={() => setContactsOpen(!contactsOpen)}
+          >
+            Contacts
+            <span className="sidebar-chevron" aria-hidden="true">
+              {contactsOpen ? '▴' : '▾'}
+            </span>
+          </button>
+
+          {contactsOpen && (
+            <div id="sidebar-contacts" className="sidebar-sublinks">
+              <button
+                type="button"
+                className="sidebar-link sidebar-sublink"
+                onClick={() => onNavigate('brokers')}
+              >
+                Brokers
+              </button>
+              <button
+                type="button"
+                className="sidebar-link sidebar-sublink"
+                onClick={() => onNavigate('carriers')}
+              >
+                Carriers
+              </button>
+            </div>
+          )}
+        </div>
       </nav>
 
       <div className="sidebar-bottom">
