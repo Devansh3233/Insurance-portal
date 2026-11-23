@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './lib/supabase'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import DashboardPage from './pages/DashboardPage'
@@ -16,12 +18,52 @@ import type { Contact, ContactKind } from './data/mockContacts'
 // The pages App can show. No router yet, so we track it in state.
 type Page = 'login' | 'signup' | 'dashboard' | 'policies' | 'policy-details' | 'add-policy'
 
-// Temporary mock name for the dashboard greeting.
-// Later this will come from the user's real account/profile data.
-const MOCK_USER_NAME = 'Devansh'
+// Pages anyone can see. Every other page needs the user to be logged in.
+function isPublicPage(page: Page): boolean {
+  return page === 'login' || page === 'signup'
+}
+
+// The name for the Dashboard greeting: the first name saved at signup,
+// or the start of the email address if there isn't one.
+function getDisplayName(session: Session): string {
+  const firstName = session.user.user_metadata.first_name
+  if (typeof firstName === 'string' && firstName.trim() !== '') return firstName
+  return session.user.email?.split('@')[0] ?? 'there'
+}
 
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>('login')
+
+  // The logged-in user's "session" from Supabase (who they are + their login
+  // token), or null when nobody is logged in.
+  const [session, setSession] = useState<Session | null>(null)
+  // False until we've asked Supabase whether someone is already logged in.
+  // Until then we show "Loading…" instead of flashing the Login page.
+  const [authChecked, setAuthChecked] = useState(false)
+
+  useEffect(() => {
+    // 1. On page load (including a refresh): is someone already logged in?
+    //    Supabase remembers the session in the browser, so this finds it.
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setAuthChecked(true)
+    })
+
+    // 2. From then on, Supabase tells us every time the user logs in or out
+    //    (also from another tab, or when a login expires).
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession)
+    })
+
+    // Stop listening if App is ever removed from the screen.
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  // The page actually shown. Logged-out users only ever see Login or Signup;
+  // logged-in users never see them (they go to the Dashboard instead).
+  let visiblePage: Page = currentPage
+  if (!session && !isPublicPage(currentPage)) visiblePage = 'login'
+  if (session && isPublicPage(currentPage)) visiblePage = 'dashboard'
 
   // The user's policies, kept in state so edits show up on every page.
   // It starts from the mock data; edits last until the browser is refreshed.
@@ -146,28 +188,40 @@ function App() {
     if (item === 'dashboard' || item === 'policies') {
       setCurrentPage(item)
     }
-    if (item === 'add-policy' && currentPage !== 'add-policy') {
-      setPageBeforeAdd(currentPage)
+    if (item === 'add-policy' && visiblePage !== 'add-policy') {
+      setPageBeforeAdd(visiblePage)
       setCurrentPage('add-policy')
       window.scrollTo(0, 0)
     }
   }
 
-  // Temporary frontend navigation back to Login, NOT a real logout.
-  function handleLogOutClick() {
+  // Real logout: Supabase forgets the session in this browser and on the server.
+  async function handleLogOutClick() {
+    const { error } = await supabase.auth.signOut()
+    // If the server couldn't be reached, still log out of this browser.
+    if (error) await supabase.auth.signOut({ scope: 'local' })
     setCurrentPage('login')
   }
 
   // Picks the page to show. No router yet, so this is a simple chain of ifs.
   function renderPage() {
-    if (currentPage === 'signup') {
+    // Still checking whether someone is logged in (takes a moment on load).
+    if (!authChecked) {
+      return (
+        <main className="login-page">
+          <p className="login-subtitle">Loading…</p>
+        </main>
+      )
+    }
+
+    if (visiblePage === 'signup') {
       return <SignupPage onLoginClick={() => setCurrentPage('login')} />
     }
 
-    if (currentPage === 'dashboard') {
+    if (session && visiblePage === 'dashboard') {
       return (
         <DashboardPage
-          userName={MOCK_USER_NAME}
+          userName={getDisplayName(session)}
           policies={policies}
           onNavigate={handleNavigate}
           onLogOutClick={handleLogOutClick}
@@ -175,7 +229,7 @@ function App() {
       )
     }
 
-    if (currentPage === 'policies') {
+    if (visiblePage === 'policies') {
       return (
         <MyPoliciesPage
           policies={policies}
@@ -186,7 +240,7 @@ function App() {
       )
     }
 
-    if (currentPage === 'policy-details') {
+    if (visiblePage === 'policy-details') {
       return (
         <PolicyDetailsPage
           policies={policies}
@@ -204,7 +258,7 @@ function App() {
       )
     }
 
-    if (currentPage === 'add-policy') {
+    if (visiblePage === 'add-policy') {
       return (
         <AddPolicyPage
           onCreatePolicy={handleCreatePolicy}

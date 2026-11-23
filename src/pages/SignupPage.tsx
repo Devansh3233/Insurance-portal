@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
+import { supabase } from '../lib/supabase'
+import { friendlyAuthError } from '../lib/authErrors'
 // Reuse the Login page card, input and button styles so both pages match.
 import './LoginPage.css'
 import './SignupPage.css'
@@ -29,6 +31,11 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
   const [confirmPassword, setConfirmPassword] = useState('')
 
   const [errors, setErrors] = useState<FormErrors>({})
+  // A message for the whole form, e.g. "An account with this email already exists."
+  const [formError, setFormError] = useState('')
+  // True while we wait for Supabase, so the button can't be clicked twice.
+  const [submitting, setSubmitting] = useState(false)
+  // True once the account exists but the email still needs confirming.
   const [accountCreated, setAccountCreated] = useState(false)
 
   // Check every field and return a message for each one that is invalid.
@@ -64,15 +71,52 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
     return newErrors
   }
 
-  // Runs when the form is submitted. Frontend only: nothing is saved.
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  // Runs when the form is submitted. Checks the form first, then asks
+  // Supabase to create the account.
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault() // stop the browser from reloading the page
 
     const newErrors = validate()
     setErrors(newErrors)
+    setFormError('')
+    // Any field error: stop here and let the user fix it.
+    if (Object.keys(newErrors).length > 0) return
 
-    // No errors means the form is valid.
-    if (Object.keys(newErrors).length === 0) {
+    setSubmitting(true)
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        // Saved with the account ("user metadata"), so the Dashboard can
+        // greet the user by name.
+        data: {
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+        },
+        // Where the "confirm your email" link sends the user back to.
+        emailRedirectTo: window.location.origin,
+      },
+    })
+    setSubmitting(false)
+
+    if (error) {
+      setFormError(friendlyAuthError(error))
+      return
+    }
+
+    // When email confirmation is on, Supabase does NOT say "email already
+    // used" (so strangers can't find out who has an account). Instead it
+    // returns a user with an empty identities list. We can tell the person
+    // themselves, though.
+    if (data.user && data.user.identities?.length === 0) {
+      setFormError('An account with this email already exists. Try logging in instead.')
+      return
+    }
+
+    // If email confirmation is OFF, Supabase logs the user in straight away
+    // (data.session is filled in) and App switches to the Dashboard by itself.
+    // If it's ON, there's no session yet: show "check your email".
+    if (!data.session) {
       setAccountCreated(true)
     }
   }
@@ -82,7 +126,7 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
     onLoginClick()
   }
 
-  // Success screen shown after a valid submission.
+  // Shown when the account was created but the email still needs confirming.
   if (accountCreated) {
     return (
       <main className="login-page">
@@ -90,9 +134,10 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
           <div className="signup-success-icon" aria-hidden="true">
             ✓
           </div>
-          <h1 className="login-brand">Account created</h1>
+          <h1 className="login-brand">Check your email</h1>
           <p className="login-subtitle">
-            Welcome, {firstName.trim()}! You can now log in to Insurance
+            Welcome, {firstName.trim()}! We sent a confirmation link to{' '}
+            <strong>{email.trim()}</strong>. Click it, then log in to Insurance
             Portal.
           </p>
           <button
@@ -120,6 +165,12 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
 
         {/* noValidate turns off browser pop-ups so our own messages show */}
         <form className="login-form" onSubmit={handleSubmit} noValidate>
+          {formError && (
+            <p className="form-error" role="alert">
+              {formError}
+            </p>
+          )}
+
           <div className="signup-name-row">
             <div className="form-field">
               <label htmlFor="firstName">First name</label>
@@ -222,8 +273,8 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
             )}
           </div>
 
-          <button type="submit" className="login-button">
-            Create account
+          <button type="submit" className="login-button" disabled={submitting}>
+            {submitting ? 'Creating account…' : 'Create account'}
           </button>
         </form>
 

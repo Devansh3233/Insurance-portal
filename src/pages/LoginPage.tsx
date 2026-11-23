@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { supabase } from '../lib/supabase'
+import { friendlyAuthError } from '../lib/authErrors'
 import './LoginPage.css'
 
 type LoginPageProps = {
@@ -12,14 +14,32 @@ function LoginPage({ onSignUpClick, onLogin }: LoginPageProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
+  // A message for the whole form, e.g. "Wrong email or password."
+  const [formError, setFormError] = useState('')
+  // True while we wait for Supabase, so the button can't be clicked twice.
+  const [submitting, setSubmitting] = useState(false)
+
   // Runs when the form is submitted (Login button or Enter key).
-  // UI only for now: no real authentication happens yet.
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  // "async" lets us wait for Supabase's answer with "await".
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault() // stop the browser from reloading the page
 
-    // TEMPORARY: this is NOT authentication. The email and password are not
-    // checked anywhere; any input just moves to the Dashboard. Real login will
-    // be verified by the backend later.
+    setFormError('')
+    setSubmitting(true)
+
+    // Supabase checks the email and password. If they're right, it remembers
+    // the user in this browser (that's what keeps them logged in on refresh).
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+
+    setSubmitting(false)
+
+    if (error) {
+      setFormError(friendlyAuthError(error))
+      return
+    }
     onLogin()
   }
 
@@ -35,6 +55,13 @@ function LoginPage({ onSignUpClick, onLogin }: LoginPageProps) {
         </header>
 
         <form className="login-form" onSubmit={handleSubmit}>
+          {/* role="alert" makes screen readers announce the message */}
+          {formError && (
+            <p className="form-error" role="alert">
+              {formError}
+            </p>
+          )}
+
           <div className="form-field">
             <label htmlFor="email">Email</label>
             <input
@@ -66,8 +93,8 @@ function LoginPage({ onSignUpClick, onLogin }: LoginPageProps) {
             />
           </div>
 
-          <button type="submit" className="login-button">
-            Log in
+          <button type="submit" className="login-button" disabled={submitting}>
+            {submitting ? 'Logging in…' : 'Log in'}
           </button>
         </form>
 
