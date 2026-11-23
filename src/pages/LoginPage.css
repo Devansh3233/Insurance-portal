@@ -114,6 +114,23 @@
   background: #1e40af;
 }
 
+/* Greyed out while waiting for Supabase */
+.login-button:disabled {
+  background: #64748b;
+  cursor: wait;
+}
+
+/* Message for the whole form (Login and Signup), e.g. "Wrong email or password." */
+.form-error {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
 .login-button:focus-visible {
   outline: 3px solid rgba(29, 78, 216, 0.4);
   outline-offset: 2px;
