@@ -10,8 +10,8 @@ import AddPolicyPage from './pages/AddPolicyPage'
 import type { NavItem } from './components/Sidebar'
 import type { DocumentCategory, PolicyDocument } from './components/PolicyDocuments'
 import ContactsDialog from './components/ContactsDialog'
-import { mockPolicies } from './data/mockPolicies'
-import type { Policy } from './data/mockPolicies'
+import type { Policy } from './types'
+import { createPolicy, deletePolicy, fetchPolicies, updatePolicy } from './lib/policiesApi'
 import { mockContacts } from './data/mockContacts'
 import type { Contact, ContactKind } from './data/mockContacts'
 
@@ -65,10 +65,55 @@ function App() {
   if (!session && !isPublicPage(currentPage)) visiblePage = 'login'
   if (session && isPublicPage(currentPage)) visiblePage = 'dashboard'
 
-  // The user's policies, kept in state so edits show up on every page.
-  // It starts from the mock data; edits last until the browser is refreshed.
-  // Later this will be loaded from (and saved to) the backend.
-  const [policies, setPolicies] = useState<Policy[]>(mockPolicies)
+  // The logged-in user's id, or null when logged out.
+  const userId = session?.user.id ?? null
+
+  // The user's policies, loaded from Supabase. Kept in state so every page
+  // shows the same list. Every add/edit/renew/delete is saved to Supabase
+  // FIRST, and only then copied into this list.
+  const [policies, setPolicies] = useState<Policy[]>([])
+  // Whose policies are in the list once loading has finished (null = nobody's
+  // yet). While it doesn't match the logged-in user, we show "Loading…".
+  // This also means user B can never see user A's list, even for a moment.
+  const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null)
+  // The message to show if loading failed ('' = no error).
+  const [loadError, setLoadError] = useState('')
+  // Increased by the "Try again" button to make the effect below run again.
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
+  // Load the policies whenever a (different) user logs in.
+  useEffect(() => {
+    if (userId === null) return
+
+    // If the user changes before the answer arrives (e.g. logs out), ignore
+    // the old answer so it can't overwrite the new user's list.
+    let ignore = false
+    fetchPolicies().then(
+      (loaded) => {
+        if (ignore) return
+        setPolicies(loaded)
+        setLoadError('')
+        setLoadedForUserId(userId)
+      },
+      (error: Error) => {
+        if (ignore) return
+        setPolicies([])
+        setLoadError(error.message)
+        setLoadedForUserId(userId)
+      },
+    )
+    return () => {
+      ignore = true
+    }
+  }, [userId, loadAttempt])
+
+  const policiesLoading = userId !== null && loadedForUserId !== userId
+
+  function handleRetryLoad() {
+    setLoadedForUserId(null) // shows "Loading…" again
+    setLoadError('')
+    setLoadAttempt((count) => count + 1)
+  }
 
   // The policy clicked on My Policies. It lives here (not in MyPoliciesPage)
   // because the Policy Details page also needs it.
@@ -109,25 +154,24 @@ function App() {
     window.scrollTo(0, 0)
   }
 
-  // Replaces one policy with its edited version. map() builds a NEW array
-  // (React needs a new array to notice the change) and only the policy with
-  // the matching id is swapped; every other policy is kept as it was.
-  function handleUpdatePolicy(updated: Policy) {
-    setPolicies((current) =>
-      current.map((policy) => (policy.id === updated.id ? updated : policy)),
-    )
+  // The three functions below are "async": they wait for Supabase to answer.
+  // If saving fails, the api function throws an error, the lines after
+  // "await" don't run (so the list on screen is NOT changed), and the error
+  // goes back to the form or page that called us, which shows its message.
+
+  // Saves an edited (or renewed) policy, then swaps it into the list. map()
+  // builds a NEW array (React needs a new array to notice the change) and only
+  // the policy with the matching id is replaced.
+  async function handleUpdatePolicy(updated: Policy): Promise<void> {
+    const saved = await updatePolicy(updated)
+    setPolicies((current) => current.map((policy) => (policy.id === saved.id ? saved : policy)))
   }
 
-  // Adds a new policy with an id one higher than any existing one,
+  // Saves a new policy (the database gives it its id), adds it to the list,
   // then opens its details page.
-  function handleCreatePolicy(newPolicy: Policy) {
-    let highestId = 0
-    for (const policy of policies) {
-      if (policy.id > highestId) highestId = policy.id
-    }
-    const created = { ...newPolicy, id: highestId + 1 }
-
-    setPolicies([...policies, created])
+  async function handleCreatePolicy(newPolicy: Policy): Promise<void> {
+    const created = await createPolicy(newPolicy)
+    setPolicies((current) => [...current, created])
     setSelectedPolicyId(created.id)
     setCurrentPage('policy-details')
     window.scrollTo(0, 0)
@@ -135,11 +179,11 @@ function App() {
 
   // Removes a policy for good (there's no archive or undo in V1).
   // filter() builds a NEW array without that policy, like the other updates.
-  function handleDeletePolicy(policyId: number) {
-    setPolicies(policies.filter((policy) => policy.id !== policyId))
+  async function handleDeletePolicy(policyId: number): Promise<void> {
+    await deletePolicy(policyId)
+    setPolicies((current) => current.filter((policy) => policy.id !== policyId))
 
-    // Its documents go too. Otherwise a policy added later could get the same
-    // id (highest id + 1) and wrongly show the deleted policy's files.
+    // Its documents (still kept only in memory) go too.
     for (const doc of documents) {
       if (doc.policyId === policyId) URL.revokeObjectURL(doc.url)
     }
@@ -200,6 +244,11 @@ function App() {
     const { error } = await supabase.auth.signOut()
     // If the server couldn't be reached, still log out of this browser.
     if (error) await supabase.auth.signOut({ scope: 'local' })
+    // Forget this user's policies, so nothing of theirs stays in memory.
+    setPolicies([])
+    setLoadedForUserId(null)
+    setLoadError('')
+    setSelectedPolicyId(null)
     setCurrentPage('login')
   }
 
@@ -210,6 +259,37 @@ function App() {
       return (
         <main className="login-page">
           <p className="login-subtitle">Loading…</p>
+        </main>
+      )
+    }
+
+    // Logged in, but the policies haven't arrived from Supabase yet.
+    if (session && policiesLoading) {
+      return (
+        <main className="login-page">
+          <p className="login-subtitle" role="status">
+            Loading your policies…
+          </p>
+        </main>
+      )
+    }
+
+    // Logged in, but loading failed: say so clearly instead of showing an
+    // empty list (which would look like "you have no policies").
+    if (session && loadError) {
+      return (
+        <main className="login-page">
+          <div className="login-card login-form">
+            <p className="form-error" role="alert">
+              {loadError}
+            </p>
+            <button type="button" className="login-button" onClick={handleRetryLoad}>
+              Try again
+            </button>
+            <button type="button" className="login-link" onClick={handleLogOutClick}>
+              Log out
+            </button>
+          </div>
         </main>
       )
     }

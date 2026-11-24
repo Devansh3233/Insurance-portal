@@ -1,10 +1,10 @@
-import type { Policy } from '../data/mockPolicies'
+import type { Policy } from '../types'
 import {
   describePaymentMethod,
   formatDate,
   formatMoney,
   getPolicyStatus,
-} from '../data/mockPolicies'
+} from '../types'
 import StatusBadge from './StatusBadge'
 import './PolicyCard.css'
 

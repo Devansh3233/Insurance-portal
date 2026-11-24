@@ -1,5 +1,5 @@
-import type { Driver } from '../data/mockPolicies'
-import { createBlankDriver } from '../data/mockPolicies'
+import type { Driver } from '../types'
+import { createBlankDriver } from '../types'
 import './ListEditor.css'
 
 // The editable fields of a driver (everything except id).

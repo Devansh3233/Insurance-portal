@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Policy } from '../data/mockPolicies'
+import type { Policy } from '../types'
 import {
   describePaymentMethod,
   formatDate,
@@ -10,7 +10,7 @@ import {
   isVehiclePolicy,
   phoneHref,
   websiteHref,
-} from '../data/mockPolicies'
+} from '../types'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import StatusBadge from '../components/StatusBadge'
@@ -25,12 +25,12 @@ import './PolicyDetailsPage.css'
 
 type PolicyDetailsPageProps = {
   policies: Policy[]
-  // The page looks the policy up by id in the list from App.
-  // Later this is where we'll load the policy from the backend by its id.
+  // The page looks the policy up by id in the list App loaded from Supabase.
   policyId: number | null
   documents: PolicyDocument[] // only this policy's documents
-  onUpdatePolicy: (updated: Policy) => void
-  onDeletePolicy: (policyId: number) => void
+  // Both save to Supabase and throw an Error if that fails.
+  onUpdatePolicy: (updated: Policy) => Promise<void>
+  onDeletePolicy: (policyId: number) => Promise<void>
   onAddDocument: (policyId: number, file: File, category: DocumentCategory) => void
   onDeleteDocument: (documentId: number) => void
   onBack: () => void
@@ -90,6 +90,10 @@ function PolicyDetailsPage({
   // true while the "Delete this policy?" box is open. Nothing is deleted
   // until the customer presses Delete Policy inside that box.
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  // true while Supabase is deleting the policy.
+  const [deleting, setDeleting] = useState(false)
+  // Shown if deleting failed ('' = no error).
+  const [deleteError, setDeleteError] = useState('')
 
   function openEditForm(addNew: 'vehicle' | 'driver' | null) {
     setStartWithNew(addNew)
@@ -103,18 +107,36 @@ function PolicyDetailsPage({
     window.scrollTo(0, 0)
   }
 
-  function handleSave(updated: Policy) {
-    onUpdatePolicy(updated) // App replaces the policy in its list
+  // If saving fails, onUpdatePolicy throws, the lines after it don't run, and
+  // the form (which called us) stays open and shows the error.
+  async function handleSave(updated: Policy) {
+    await onUpdatePolicy(updated) // App saves it to Supabase, then updates its list
     setIsEditing(false)
     window.scrollTo(0, 0)
   }
 
   // Same update path as Edit: the SAME policy (same id) is replaced, never duplicated.
-  function handleRenewalSave(renewed: Policy) {
-    onUpdatePolicy(renewed)
+  async function handleRenewalSave(renewed: Policy) {
+    await onUpdatePolicy(renewed)
     setIsRenewing(false)
     setSavedMessage('Policy renewal information saved.')
     window.scrollTo(0, 0)
+  }
+
+  async function handleConfirmDelete(policyId: number) {
+    setShowDeleteConfirm(false)
+    setDeleteError('')
+    setDeleting(true)
+    try {
+      // On success App leaves this page, so there's nothing more to do.
+      await onDeletePolicy(policyId)
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : 'Something went wrong. Please try again.',
+      )
+      setDeleting(false)
+      window.scrollTo(0, 0)
+    }
   }
 
   return (
@@ -156,8 +178,9 @@ function PolicyDetailsPage({
                       type="button"
                       className="delete-policy-button"
                       onClick={() => setShowDeleteConfirm(true)}
+                      disabled={deleting}
                     >
-                      Delete Policy
+                      {deleting ? 'Deleting…' : 'Delete Policy'}
                     </button>
                   </>
                 )}
@@ -169,9 +192,15 @@ function PolicyDetailsPage({
               title="Delete this policy?"
               message="This will remove this policy and its associated information from your policy list. This action cannot be undone."
               confirmLabel="Delete Policy"
-              onConfirm={() => onDeletePolicy(policy.id)}
+              onConfirm={() => handleConfirmDelete(policy.id)}
               onCancel={() => setShowDeleteConfirm(false)}
             />
+
+            {deleteError && (
+              <p className="save-error" role="alert">
+                {deleteError}
+              </p>
+            )}
 
             {/* The page shows ONE of: the edit form, the renewal form, or the details.
                 Cancel just hides a form; its unsaved changes are thrown away with it. */}

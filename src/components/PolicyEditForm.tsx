@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { Driver, Policy, PolicyType, Vehicle } from '../data/mockPolicies'
+import type { Driver, Policy, PolicyType, Vehicle } from '../types'
 import {
   COVERED_FIELDS,
   buildCoveredItem,
   createBlankDriver,
   createBlankVehicle,
   isVehiclePolicy,
-} from '../data/mockPolicies'
+} from '../types'
 import VehicleListEditor from './VehicleListEditor'
 import DriverListEditor from './DriverListEditor'
 import CompanyBrokerFields from './CompanyBrokerFields'
@@ -30,7 +30,9 @@ type PolicyEditFormProps = {
   // Set when the form is opened from "+ Add Vehicle" or "+ Add Driver" on the
   // details page: the form starts with one extra blank entry ready to fill in.
   startWithNew?: 'vehicle' | 'driver' | null
-  onSave: (updated: Policy) => void
+  // Saves to Supabase. Returns a Promise (it takes a moment) and throws an
+  // Error if saving failed.
+  onSave: (updated: Policy) => Promise<void>
   onCancel: () => void
 }
 
@@ -79,6 +81,11 @@ function PolicyEditForm({
   // saved policy stores money as numbers. Converted when the form is saved.
   const [paymentText, setPaymentText] = useState<PaymentText>(toPaymentText(policy.payment))
   const [errors, setErrors] = useState<EditErrors>({})
+  // true while waiting for Supabase to save (the buttons are disabled so the
+  // policy can't be saved twice by double-clicking).
+  const [saving, setSaving] = useState(false)
+  // The message shown if saving failed ('' = no error).
+  const [saveError, setSaveError] = useState('')
 
   function handleTypeChange(newType: PolicyType) {
     // Switching between Auto and Truck keeps the vehicle and driver lists as they are.
@@ -118,8 +125,9 @@ function PolicyEditForm({
     })
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
 
     // { ...a, ...b } combines both sets of error messages into one object.
     const newErrors = { ...validate(draft), ...validatePayment(paymentText) }
@@ -160,7 +168,7 @@ function PolicyEditForm({
       }
     }
 
-    onSave({
+    const toSave: Policy = {
       ...draft,
       policyNumber: draft.policyNumber.trim(),
       insuredName: draft.insuredName.trim(),
@@ -179,7 +187,19 @@ function PolicyEditForm({
       coveredItem: draft.coveredItem.map((detail) => ({ ...detail, value: detail.value.trim() })),
       vehicles,
       drivers,
-    })
+    }
+
+    setSaveError('')
+    setSaving(true)
+    try {
+      // On success the page closes this form, so there's nothing more to do.
+      await onSave(toSave)
+    } catch (error) {
+      // Saving failed: keep the form open with everything the user typed,
+      // and show what went wrong so they can try again.
+      setSaveError(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
+      setSaving(false)
+    }
   }
 
   return (
@@ -348,12 +368,24 @@ function PolicyEditForm({
         </section>
       )}
 
+      {saveError && (
+        // role="alert" makes screen readers read the message out right away.
+        <p className="save-error" role="alert">
+          {saveError}
+        </p>
+      )}
+
       <div className="edit-actions">
-        <button type="button" className="edit-cancel-button" onClick={onCancel}>
+        <button
+          type="button"
+          className="edit-cancel-button"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Cancel
         </button>
-        <button type="submit" className="edit-save-button">
-          {mode === 'create' ? 'Create Policy' : 'Save Changes'}
+        <button type="submit" className="edit-save-button" disabled={saving}>
+          {saving ? 'Saving…' : mode === 'create' ? 'Create Policy' : 'Save Changes'}
         </button>
       </div>
     </form>

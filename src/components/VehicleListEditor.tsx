@@ -1,5 +1,5 @@
-import type { Vehicle } from '../data/mockPolicies'
-import { createBlankVehicle } from '../data/mockPolicies'
+import type { Vehicle } from '../types'
+import { createBlankVehicle } from '../types'
 import './ListEditor.css'
 
 // The editable text fields of a vehicle (everything except id).
