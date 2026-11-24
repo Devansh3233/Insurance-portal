@@ -86,6 +86,24 @@
   color: #dc2626;
 }
 
+/* Shown when Supabase couldn't save (or delete) a policy */
+.save-error {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+/* Save / Cancel are greyed out while waiting for Supabase */
+.edit-save-button:disabled,
+.edit-cancel-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* "This policy has a broker or agent" checkbox */
 .edit-checkbox {
   display: flex;

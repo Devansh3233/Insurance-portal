@@ -1,5 +1,5 @@
-import type { PaymentFrequency, PaymentMethodType } from '../data/mockPolicies'
-import { PAYMENT_FREQUENCIES, PAYMENT_METHOD_TYPES } from '../data/mockPolicies'
+import type { PaymentFrequency, PaymentMethodType } from '../types'
+import { PAYMENT_FREQUENCIES, PAYMENT_METHOD_TYPES } from '../types'
 import type { EditErrors, PaymentText } from './policyFormValidation'
 import FormTextField from './FormTextField'
 

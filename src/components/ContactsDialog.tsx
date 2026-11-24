@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Contact, ContactKind } from '../data/mockContacts'
-import { phoneHref, websiteHref } from '../data/mockPolicies'
+import { phoneHref, websiteHref } from '../types'
 import FormTextField from './FormTextField'
 import { checkEmail, checkPhone, formatPhone } from './policyFormValidation'
 // FormTextField's look (.edit-field, .edit-grid, buttons) comes from here.

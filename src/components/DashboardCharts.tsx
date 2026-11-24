@@ -1,5 +1,5 @@
-import type { Policy, PolicyStatus, PolicyType } from '../data/mockPolicies'
-import { countByStatus } from '../data/mockPolicies'
+import type { Policy, PolicyStatus, PolicyType } from '../types'
+import { countByStatus } from '../types'
 import './DashboardCharts.css'
 
 // One colour per policy type, kept within the navy/blue/teal/slate family.

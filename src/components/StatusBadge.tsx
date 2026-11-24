@@ -1,4 +1,4 @@
-import type { PolicyStatus } from '../data/mockPolicies'
+import type { PolicyStatus } from '../types'
 import './StatusBadge.css'
 
 type StatusBadgeProps = {

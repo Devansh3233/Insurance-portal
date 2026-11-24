@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Policy } from '../data/mockPolicies'
-import { createBlankPolicy } from '../data/mockPolicies'
+import type { Policy } from '../types'
+import { createBlankPolicy } from '../types'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import PolicyEditForm from '../components/PolicyEditForm'
@@ -8,7 +8,8 @@ import PolicyEditForm from '../components/PolicyEditForm'
 import './DashboardPage.css'
 
 type AddPolicyPageProps = {
-  onCreatePolicy: (newPolicy: Policy) => void
+  // Saves to Supabase; throws an Error if saving failed (the form shows it).
+  onCreatePolicy: (newPolicy: Policy) => Promise<void>
   onCancel: () => void
   onNavigate: (item: NavItem) => void
   onLogOutClick: () => void

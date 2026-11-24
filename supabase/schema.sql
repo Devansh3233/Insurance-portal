@@ -203,6 +203,18 @@ create index contacts_user_id_idx   on public.contacts  (user_id);
 create index documents_policy_id_idx on public.documents (policy_id, user_id);
 
 
+-- -----------------------------------------------------------------------------
+-- Table access for logged-in users
+-- -----------------------------------------------------------------------------
+-- Newer Supabase projects don't give the "authenticated" role (logged-in
+-- users) access to new tables automatically, so without this the app gets
+-- "permission denied" and nothing loads. This only opens the door to the
+-- tables: the RLS rules below still limit each user to their OWN rows.
+grant select, insert, update, delete
+  on public.policies, public.vehicles, public.drivers, public.contacts, public.documents
+  to authenticated;
+
+
 -- =============================================================================
 -- ROW LEVEL SECURITY (RLS)
 -- =============================================================================

@@ -8,8 +8,8 @@ import type {
   PaymentMethodType,
   Policy,
   Vehicle,
-} from '../data/mockPolicies'
-import { isVehiclePolicy } from '../data/mockPolicies'
+} from '../types'
+import { isVehiclePolicy } from '../types'
 import type { VehicleErrors } from './VehicleListEditor'
 import type { DriverErrors } from './DriverListEditor'
 

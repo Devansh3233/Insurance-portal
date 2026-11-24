@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Policy, PolicyType } from '../data/mockPolicies'
-import { countByStatus } from '../data/mockPolicies'
+import type { Policy, PolicyType } from '../types'
+import { countByStatus } from '../types'
 import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import PolicyCard from '../components/PolicyCard'

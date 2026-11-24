@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { PaymentFrequency, Policy } from '../data/mockPolicies'
-import { PAYMENT_FREQUENCIES } from '../data/mockPolicies'
+import type { PaymentFrequency, Policy } from '../types'
+import { PAYMENT_FREQUENCIES } from '../types'
 import { applyRenewal, validateRenewal } from './policyFormValidation'
 import type { RenewalErrors, RenewalText } from './policyFormValidation'
 import FormTextField from './FormTextField'
@@ -10,7 +10,8 @@ import './PolicyEditForm.css'
 
 type RenewalFormProps = {
   policy: Policy
-  onSave: (renewed: Policy) => void
+  // Saves to Supabase; throws an Error if saving failed.
+  onSave: (renewed: Policy) => Promise<void>
   onCancel: () => void
 }
 
@@ -29,15 +30,26 @@ function RenewalForm({ policy, onSave, onCancel }: RenewalFormProps) {
     paymentAmount: policy.payment ? String(policy.payment.paymentAmount) : '',
   })
   const [errors, setErrors] = useState<RenewalErrors>({})
+  // Same as the Edit Policy form: "Saving…" while waiting, a message if it fails.
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
 
     const newErrors = validateRenewal(text)
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
-    onSave(applyRenewal(policy, text))
+    setSaveError('')
+    setSaving(true)
+    try {
+      await onSave(applyRenewal(policy, text))
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
+      setSaving(false)
+    }
   }
 
   return (
@@ -112,12 +124,23 @@ function RenewalForm({ policy, onSave, onCancel }: RenewalFormProps) {
         </div>
       </section>
 
+      {saveError && (
+        <p className="save-error" role="alert">
+          {saveError}
+        </p>
+      )}
+
       <div className="edit-actions">
-        <button type="button" className="edit-cancel-button" onClick={onCancel}>
+        <button
+          type="button"
+          className="edit-cancel-button"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Cancel
         </button>
-        <button type="submit" className="edit-save-button">
-          Save Renewal
+        <button type="submit" className="edit-save-button" disabled={saving}>
+          {saving ? 'Saving…' : 'Save Renewal'}
         </button>
       </div>
     </form>

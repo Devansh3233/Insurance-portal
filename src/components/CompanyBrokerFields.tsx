@@ -1,4 +1,4 @@
-import type { Broker, CompanyContact, Policy } from '../data/mockPolicies'
+import type { Broker, CompanyContact, Policy } from '../types'
 import type { EditErrors } from './policyFormValidation'
 import FormTextField from './FormTextField'
 
