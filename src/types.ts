@@ -146,6 +146,7 @@ export type Profile = {
   lastName: string
   phone: string // 10 digits, e.g. '3125550100', or '' if not added yet
   businessName: string // '' if none
+  emailReminders: boolean // send renewal reminder emails (see supabase/reminders.sql)
 }
 
 export type DocumentCategory =
