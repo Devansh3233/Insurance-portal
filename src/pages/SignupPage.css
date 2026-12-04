@@ -54,3 +54,9 @@
     gap: 20px;
   }
 }
+
+/* "(optional)" next to a label */
+.field-optional {
+  font-weight: 400;
+  color: #64748b;
+}

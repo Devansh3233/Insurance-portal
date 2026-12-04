@@ -21,6 +21,11 @@ export function friendlyAuthError(error: AuthError): string {
       return 'Too many attempts. Please wait a few minutes and try again.'
     case 'signup_disabled':
       return 'New sign-ups are turned off right now.'
+    case 'same_password':
+      return 'Your new password must be different from your old one.'
+    case 'session_expired':
+    case 'session_not_found':
+      return 'This reset link has expired. Please ask for a new one.'
   }
 
   // No code usually means the request never reached Supabase.

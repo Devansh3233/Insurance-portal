@@ -139,6 +139,15 @@ export type Contact = {
   website?: string // carriers only
 }
 
+// The logged-in user's own details, from the profiles table (see
+// supabase/profiles.sql). lib/profilesApi.ts translates the names.
+export type Profile = {
+  firstName: string
+  lastName: string
+  phone: string // 10 digits, e.g. '3125550100', or '' if not added yet
+  businessName: string // '' if none
+}
+
 export type DocumentCategory =
   | 'Policy Declaration'
   | 'Insurance Card'

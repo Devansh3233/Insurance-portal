@@ -15,25 +15,52 @@ import type { Policy } from './types'
 import { createPolicy, deletePolicy, fetchPolicies, updatePolicy } from './lib/policiesApi'
 import type { Contact, ContactKind } from './types'
 import { createContact, deleteContact, fetchContacts } from './lib/contactsApi'
+import ProfilePage from './pages/ProfilePage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import type { Profile } from './types'
+import { fetchProfile, updateProfile } from './lib/profilesApi'
+import { RESET_PASSWORD_PARAM } from './lib/accountRules'
 
 // The pages App can show. No router yet, so we track it in state.
-type Page = 'login' | 'signup' | 'dashboard' | 'policies' | 'policy-details' | 'add-policy'
+type Page =
+  | 'login'
+  | 'signup'
+  | 'forgot-password'
+  | 'reset-password'
+  | 'dashboard'
+  | 'policies'
+  | 'policy-details'
+  | 'add-policy'
+  | 'profile'
 
-// Pages anyone can see. Every other page needs the user to be logged in.
+// Pages for logged-out visitors. Every other page needs the user to be
+// logged in ('reset-password' is special: see visiblePage below).
 function isPublicPage(page: Page): boolean {
-  return page === 'login' || page === 'signup'
+  return page === 'login' || page === 'signup' || page === 'forgot-password'
 }
 
-// The name for the Dashboard greeting: the first name saved at signup,
-// or the start of the email address if there isn't one.
-function getDisplayName(session: Session): string {
+// True when the page was opened from a password-reset email
+// (the address ends in '?reset-password').
+function openedFromResetLink(): boolean {
+  return new URLSearchParams(window.location.search).has(RESET_PASSWORD_PARAM)
+}
+
+// The name for the Dashboard greeting: the first name from the user's
+// profile, else the one saved at signup, else the start of the email address.
+function getDisplayName(session: Session, profile: Profile | null): string {
+  if (profile && profile.firstName.trim() !== '') return profile.firstName
   const firstName = session.user.user_metadata.first_name
   if (typeof firstName === 'string' && firstName.trim() !== '') return firstName
   return session.user.email?.split('@')[0] ?? 'there'
 }
 
 function App() {
-  const [currentPage, setCurrentPage] = useState<Page>('login')
+  // Opened from a reset email? Start on "Set a new password".
+  // (A function inside useState runs only once, on the first render.)
+  const [currentPage, setCurrentPage] = useState<Page>(() =>
+    openedFromResetLink() ? 'reset-password' : 'login',
+  )
 
   // The logged-in user's "session" from Supabase (who they are + their login
   // token), or null when nobody is logged in.
@@ -52,22 +79,80 @@ function App() {
 
     // 2. From then on, Supabase tells us every time the user logs in or out
     //    (also from another tab, or when a login expires).
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession)
+      // Supabase also says when someone arrived through a reset link.
+      if (event === 'PASSWORD_RECOVERY') setCurrentPage('reset-password')
     })
 
     // Stop listening if App is ever removed from the screen.
     return () => data.subscription.unsubscribe()
   }, [])
 
-  // The page actually shown. Logged-out users only ever see Login or Signup;
+  // The page actually shown. Logged-out users only ever see the public pages;
   // logged-in users never see them (they go to the Dashboard instead).
+  // 'reset-password' is shown either way: with a session it lets the user set
+  // a new password, without one it explains that the link has expired.
   let visiblePage: Page = currentPage
-  if (!session && !isPublicPage(currentPage)) visiblePage = 'login'
-  if (session && isPublicPage(currentPage)) visiblePage = 'dashboard'
+  if (currentPage !== 'reset-password') {
+    if (!session && !isPublicPage(currentPage)) visiblePage = 'login'
+    if (session && isPublicPage(currentPage)) visiblePage = 'dashboard'
+  }
 
   // The logged-in user's id, or null when logged out.
   const userId = session?.user.id ?? null
+
+  // The user's profile (name, phone, business), loaded from Supabase. Same
+  // pattern as the lists below. If it fails, only the Profile page shows an
+  // error; the Dashboard greeting falls back to the name saved at signup.
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profileLoadedForUserId, setProfileLoadedForUserId] = useState<string | null>(null)
+  const [profileLoadError, setProfileLoadError] = useState('')
+  const [profileLoadAttempt, setProfileLoadAttempt] = useState(0)
+
+  useEffect(() => {
+    if (userId === null) return
+    let ignore = false // ignore an answer meant for a previous user
+    fetchProfile(userId).then(
+      (loaded) => {
+        if (ignore) return
+        setProfile(loaded)
+        setProfileLoadError('')
+        setProfileLoadedForUserId(userId)
+      },
+      (error: Error) => {
+        if (ignore) return
+        setProfile(null)
+        setProfileLoadError(error.message)
+        setProfileLoadedForUserId(userId)
+      },
+    )
+    return () => {
+      ignore = true
+    }
+  }, [userId, profileLoadAttempt])
+
+  const profileLoading = userId !== null && profileLoadedForUserId !== userId
+
+  function handleRetryProfile() {
+    setProfileLoadedForUserId(null)
+    setProfileLoadError('')
+    setProfileLoadAttempt((count) => count + 1)
+  }
+
+  // Saves the profile; if it fails, the error goes back to the Profile page.
+  async function handleSaveProfile(updated: Profile): Promise<void> {
+    if (userId === null) throw new Error('You are logged out. Please log in again.')
+    const saved = await updateProfile(userId, updated)
+    setProfile(saved)
+  }
+
+  // The new password is saved: remove '?reset-password' from the address (so a
+  // refresh doesn't show that page again) and go to the Dashboard.
+  function handlePasswordReset() {
+    window.history.replaceState(null, '', window.location.pathname)
+    setCurrentPage('dashboard')
+  }
 
   // The user's policies, loaded from Supabase. Kept in state so every page
   // shows the same list. Every add/edit/renew/delete is saved to Supabase
@@ -285,14 +370,14 @@ function App() {
   }
 
   // Called when a sidebar link (or the Dashboard's Add Policy button) is clicked.
-  // Profile / Settings is not built yet, so it does nothing.
   function handleNavigate(item: NavItem) {
     // Brokers / Carriers open a pop-up over the current page; no page change.
     if (item === 'brokers') setOpenContacts('broker')
     if (item === 'carriers') setOpenContacts('carrier')
 
-    if (item === 'dashboard' || item === 'policies') {
+    if (item === 'dashboard' || item === 'policies' || item === 'profile') {
       setCurrentPage(item)
+      window.scrollTo(0, 0)
     }
     if (item === 'add-policy' && visiblePage !== 'add-policy') {
       setPageBeforeAdd(visiblePage)
@@ -306,8 +391,11 @@ function App() {
     const { error } = await supabase.auth.signOut()
     // If the server couldn't be reached, still log out of this browser.
     if (error) await supabase.auth.signOut({ scope: 'local' })
-    // Forget this user's policies, documents and contacts, so nothing of
-    // theirs stays in memory.
+    // Forget this user's profile, policies, documents and contacts, so
+    // nothing of theirs stays in memory.
+    setProfile(null)
+    setProfileLoadedForUserId(null)
+    setProfileLoadError('')
     setPolicies([])
     setLoadedForUserId(null)
     setLoadError('')
@@ -330,6 +418,21 @@ function App() {
         <main className="login-page">
           <p className="login-subtitle">Loading…</p>
         </main>
+      )
+    }
+
+    // Opened from the reset email. Shown before the policy loading below, so
+    // the user can set their password straight away.
+    if (visiblePage === 'reset-password') {
+      return (
+        <ResetPasswordPage
+          hasSession={session !== null}
+          onDone={handlePasswordReset}
+          onRequestNewLink={() => {
+            window.history.replaceState(null, '', window.location.pathname)
+            setCurrentPage('forgot-password')
+          }}
+        />
       )
     }
 
@@ -368,10 +471,29 @@ function App() {
       return <SignupPage onLoginClick={() => setCurrentPage('login')} />
     }
 
+    if (visiblePage === 'forgot-password') {
+      return <ForgotPasswordPage onBackToLogin={() => setCurrentPage('login')} />
+    }
+
+    if (session && visiblePage === 'profile') {
+      return (
+        <ProfilePage
+          email={session.user.email ?? ''}
+          profile={profile}
+          loading={profileLoading}
+          loadError={profileLoadError}
+          onRetryLoad={handleRetryProfile}
+          onSave={handleSaveProfile}
+          onNavigate={handleNavigate}
+          onLogOutClick={handleLogOutClick}
+        />
+      )
+    }
+
     if (session && visiblePage === 'dashboard') {
       return (
         <DashboardPage
-          userName={getDisplayName(session)}
+          userName={getDisplayName(session, profile)}
           policies={policies}
           onNavigate={handleNavigate}
           onLogOutClick={handleLogOutClick}
@@ -426,6 +548,7 @@ function App() {
     return (
       <LoginPage
         onSignUpClick={() => setCurrentPage('signup')}
+        onForgotPasswordClick={() => setCurrentPage('forgot-password')}
         onLogin={() => setCurrentPage('dashboard')}
       />
     )

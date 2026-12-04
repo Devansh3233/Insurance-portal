@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { friendlyAuthError } from '../lib/authErrors'
+import { EMAIL_PATTERN, checkNewPassword, checkUsPhone, usPhoneDigits } from '../lib/accountRules'
 // Reuse the Login page card, input and button styles so both pages match.
 import './LoginPage.css'
 import './SignupPage.css'
@@ -15,18 +16,18 @@ type FormErrors = {
   firstName?: string
   lastName?: string
   email?: string
+  phone?: string
   password?: string
   confirmPassword?: string
 }
-
-// Simple check for "something@something.something".
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function SignupPage({ onLoginClick }: SignupPageProps) {
   // Store what the user types into each field.
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [businessName, setBusinessName] = useState('') // optional
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
@@ -56,19 +57,11 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
       newErrors.email = 'Enter a valid email address.'
     }
 
-    if (password === '') {
-      newErrors.password = 'Password is required.'
-    } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters.'
-    }
+    const phoneError = checkUsPhone(phone)
+    if (phoneError) newErrors.phone = phoneError
 
-    if (confirmPassword === '') {
-      newErrors.confirmPassword = 'Please confirm your password.'
-    } else if (confirmPassword !== password) {
-      newErrors.confirmPassword = 'Passwords do not match.'
-    }
-
-    return newErrors
+    // Same password rules as the "Set a new password" page (lib/accountRules.ts).
+    return { ...newErrors, ...checkNewPassword(password, confirmPassword) }
   }
 
   // Runs when the form is submitted. Checks the form first, then asks
@@ -87,11 +80,14 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
       email: email.trim(),
       password,
       options: {
-        // Saved with the account ("user metadata"), so the Dashboard can
-        // greet the user by name.
+        // Saved with the account ("user metadata"). The database copies
+        // these into the user's row in the profiles table automatically
+        // (see supabase/profiles.sql).
         data: {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
+          phone: usPhoneDigits(phone), // stored as digits only: '3125550100'
+          business_name: businessName.trim(),
         },
         // Where the "confirm your email" link sends the user back to.
         emailRedirectTo: window.location.origin,
@@ -229,6 +225,39 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
                 {errors.email}
               </p>
             )}
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="phone">Phone number</label>
+            <input
+              id="phone"
+              type="tel"
+              placeholder="(312) 555-0100"
+              autoComplete="tel-national"
+              className={errors.phone ? 'input-error' : ''}
+              aria-invalid={errors.phone ? true : undefined}
+              aria-describedby={errors.phone ? 'phone-error' : undefined}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+            />
+            {errors.phone && (
+              <p id="phone-error" className="field-error">
+                {errors.phone}
+              </p>
+            )}
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="businessName">
+              Business name <span className="field-optional">(optional)</span>
+            </label>
+            <input
+              id="businessName"
+              type="text"
+              autoComplete="organization"
+              value={businessName}
+              onChange={(event) => setBusinessName(event.target.value)}
+            />
           </div>
 
           <div className="form-field">

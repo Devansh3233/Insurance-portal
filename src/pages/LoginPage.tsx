@@ -6,10 +6,11 @@ import './LoginPage.css'
 
 type LoginPageProps = {
   onSignUpClick: () => void
+  onForgotPasswordClick: () => void
   onLogin: () => void
 }
 
-function LoginPage({ onSignUpClick, onLogin }: LoginPageProps) {
+function LoginPage({ onSignUpClick, onForgotPasswordClick, onLogin }: LoginPageProps) {
   // Store what the user types into each field.
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -78,7 +79,14 @@ function LoginPage({ onSignUpClick, onLogin }: LoginPageProps) {
           <div className="form-field">
             <div className="form-field-row">
               <label htmlFor="password">Password</label>
-              <a href="#" className="login-link">
+              <a
+                href="#"
+                className="login-link"
+                onClick={(event) => {
+                  event.preventDefault()
+                  onForgotPasswordClick()
+                }}
+              >
                 Forgot password?
               </a>
             </div>

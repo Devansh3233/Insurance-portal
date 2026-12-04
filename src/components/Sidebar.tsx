@@ -98,12 +98,12 @@ function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
           type="button"
           className={linkClassName('profile')}
           aria-current={activeItem === 'profile' ? 'page' : undefined}
+          onClick={() => onNavigate('profile')}
         >
           Profile / Settings
         </button>
 
-        {/* TEMPORARY: there is no real authentication yet, so this does not
-            end any session. It only switches the screen back to Login. */}
+        {/* Ends the Supabase session (see handleLogOutClick in App). */}
         <button type="button" className="sidebar-link" onClick={onLogOutClick}>
           Log out
         </button>

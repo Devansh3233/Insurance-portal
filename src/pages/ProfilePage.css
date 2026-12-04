@@ -1,0 +1,20 @@
+/* Profile / Settings extras. Layout comes from DashboardPage.css, the form
+   look from PolicyEditForm.css. */
+
+.profile-email {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #334155;
+}
+
+/* Green confirmation after saving */
+.profile-saved-message {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+}
