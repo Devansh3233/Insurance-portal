@@ -1,20 +1,7 @@
-// The customer's contact directory: insurance companies (carriers) and brokers.
-// It's kept separate from the policies; changing a contact does not change any
-// policy. Like the rest of V1, it lives in memory and resets on refresh.
-
-export type ContactKind = 'broker' | 'carrier'
-
-// One type for both kinds, so a single pop-up can show either list.
-export type Contact = {
-  id: number
-  kind: ContactKind
-  name: string // the carrier's company name, or the broker's agency name
-  agentName?: string // brokers only
-  phone: string
-  email: string
-  address: string
-  website?: string // carriers only
-}
+// OLD sample data, no longer used by the app: contacts now come from Supabase,
+// and a new user starts with none. Kept only for reference; it is safe to
+// delete this file.
+import type { Contact } from '../types'
 
 // Starting list: the carriers and brokers already used in the mock policies,
 // with the same phone numbers, emails and websites. All fictional: 555-01xx

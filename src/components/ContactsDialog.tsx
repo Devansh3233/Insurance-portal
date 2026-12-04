@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import type { Contact, ContactKind } from '../data/mockContacts'
+import type { Contact, ContactKind } from '../types'
 import { phoneHref, websiteHref } from '../types'
 import FormTextField from './FormTextField'
 import { checkEmail, checkPhone, formatPhone } from './policyFormValidation'
@@ -11,9 +11,19 @@ import './ContactsDialog.css'
 type ContactsDialogProps = {
   kind: ContactKind
   contacts: Contact[] // all contacts; this pop-up shows only the ones of `kind`
-  onAdd: (newContact: Omit<Contact, 'id'>) => void // App gives it an id
-  onDelete: (contactId: number) => void
+  loading: boolean // true while the contacts are still coming from Supabase
+  loadError: string // message if loading failed ('' = no error)
+  onRetryLoad: () => void
+  // Both save to Supabase. They finish when saving is done, or THROW an
+  // Error (with a message for the screen) if it failed.
+  onAdd: (newContact: Omit<Contact, 'id'>) => Promise<void> // the database gives it an id
+  onDelete: (contactId: number) => Promise<void>
   onClose: () => void
+}
+
+// The message inside a thrown error, or a general one if there isn't one.
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
 // One optional message per field of the "Add new" form.
@@ -44,13 +54,30 @@ const EMPTY_FORM: ContactForm = {
 
 // Pop-up listing brokers OR carriers, with an "Add new" form.
 // App only shows it while it's open, so it opens as soon as it appears.
-function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDialogProps) {
+function ContactsDialog({
+  kind,
+  contacts,
+  loading,
+  loadError,
+  onRetryLoad,
+  onAdd,
+  onDelete,
+  onClose,
+}: ContactsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState<ContactForm>(EMPTY_FORM)
   const [errors, setErrors] = useState<ContactErrors>({})
+  // True while a new contact is being saved, so Save can't be clicked twice.
+  const [saving, setSaving] = useState(false)
+  // The message shown if saving failed ('' = no error).
+  const [saveError, setSaveError] = useState('')
   // The card asking "Delete …?" right now, or null if none is.
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  // True while a delete is being saved.
+  const [deleting, setDeleting] = useState(false)
+  // The message shown in the "Delete …?" box if deleting failed.
+  const [deleteError, setDeleteError] = useState('')
 
   const isBroker = kind === 'broker'
   const title = isBroker ? 'Brokers' : 'Carriers'
@@ -68,8 +95,9 @@ function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDi
     if (dialog && !dialog.open) dialog.showModal()
   }, [])
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
 
     // Name is required; phone and email are optional but must be valid if filled in.
     const newErrors: ContactErrors = {}
@@ -79,20 +107,32 @@ function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDi
     newErrors.phone = checkPhone(form.phone)
     newErrors.email = checkEmail(form.email)
     setErrors(newErrors)
+    setSaveError('')
     if (newErrors.name || newErrors.phone || newErrors.email) return
 
-    onAdd({
-      kind,
-      name: form.name.trim(),
-      // Only brokers have an agent; only carriers have a website.
-      agentName: isBroker && form.agentName.trim() !== '' ? form.agentName.trim() : undefined,
-      phone: formatPhone(form.phone), // saved as '(312) 555-0100'
-      email: form.email.trim(),
-      address: form.address.trim(),
-      website: !isBroker && form.website.trim() !== '' ? form.website.trim() : undefined,
-    })
+    setSaving(true)
+    try {
+      // Waits until Supabase has saved it. If saving fails, this throws and
+      // we jump to "catch" below; the form stays open with what was typed.
+      await onAdd({
+        kind,
+        name: form.name.trim(),
+        // Only brokers have an agent; only carriers have a website.
+        agentName: isBroker && form.agentName.trim() !== '' ? form.agentName.trim() : undefined,
+        phone: formatPhone(form.phone), // saved as '(312) 555-0100'
+        email: form.email.trim(),
+        address: form.address.trim(),
+        website: !isBroker && form.website.trim() !== '' ? form.website.trim() : undefined,
+      })
+    } catch (error) {
+      setSaveError(errorMessage(error))
+      return
+    } finally {
+      // "finally" runs whether saving worked or not.
+      setSaving(false)
+    }
 
-    // Back to the list, with an empty form ready for next time.
+    // Saved: back to the list, with an empty form ready for next time.
     setForm(EMPTY_FORM)
     setErrors({})
     setShowForm(false)
@@ -101,12 +141,29 @@ function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDi
   function handleCancelForm() {
     setForm(EMPTY_FORM)
     setErrors({})
+    setSaveError('')
     setShowForm(false)
   }
 
-  function handleConfirmDelete(contactId: number) {
-    onDelete(contactId)
-    setConfirmDeleteId(null)
+  // Opens (or closes) the "Delete …?" box on one card.
+  function askToDelete(contactId: number | null) {
+    setConfirmDeleteId(contactId)
+    setDeleteError('')
+  }
+
+  async function handleConfirmDelete(contactId: number) {
+    if (deleting) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await onDelete(contactId)
+      setConfirmDeleteId(null)
+    } catch (error) {
+      // Not deleted: keep the box open and say why.
+      setDeleteError(errorMessage(error))
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
@@ -193,15 +250,42 @@ function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDi
             )}
           </div>
 
+          {saveError && (
+            <p className="save-error" role="alert">
+              {saveError}
+            </p>
+          )}
+
           <div className="edit-actions">
-            <button type="button" className="edit-cancel-button" onClick={handleCancelForm}>
+            <button
+              type="button"
+              className="edit-cancel-button"
+              onClick={handleCancelForm}
+              disabled={saving}
+            >
               Cancel
             </button>
-            <button type="submit" className="edit-save-button">
-              Save {singular}
+            <button type="submit" className="edit-save-button" disabled={saving}>
+              {saving ? 'Saving…' : `Save ${singular}`}
             </button>
           </div>
         </form>
+      ) : loading ? (
+        // Still coming from Supabase.
+        <p className="contacts-empty" role="status">
+          Loading your {title.toLowerCase()}…
+        </p>
+      ) : loadError ? (
+        // Loading failed: say so, instead of an empty list that would look
+        // like "you have no contacts".
+        <div className="contacts-form">
+          <p className="save-error" role="alert">
+            {loadError}
+          </p>
+          <button type="button" className="contacts-add-button" onClick={onRetryLoad}>
+            Try again
+          </button>
+        </div>
       ) : (
         <>
           <button
@@ -225,7 +309,7 @@ function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDi
                       <button
                         type="button"
                         className="contacts-delete-button"
-                        onClick={() => setConfirmDeleteId(contact.id)}
+                        onClick={() => askToDelete(contact.id)}
                         aria-label={`Delete ${contact.name}`}
                       >
                         Delete
@@ -287,11 +371,13 @@ function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDi
                         Delete {contact.name}? This can&apos;t be undone. Your policies
                         are not affected.
                       </p>
+                      {deleteError && <p className="save-error">{deleteError}</p>}
                       <div className="contacts-confirm-actions">
                         <button
                           type="button"
                           className="edit-cancel-button"
-                          onClick={() => setConfirmDeleteId(null)}
+                          onClick={() => askToDelete(null)}
+                          disabled={deleting}
                         >
                           Cancel
                         </button>
@@ -299,8 +385,9 @@ function ContactsDialog({ kind, contacts, onAdd, onDelete, onClose }: ContactsDi
                           type="button"
                           className="contacts-confirm-delete"
                           onClick={() => handleConfirmDelete(contact.id)}
+                          disabled={deleting}
                         >
-                          Delete
+                          {deleting ? 'Deleting…' : 'Delete'}
                         </button>
                       </div>
                     </div>

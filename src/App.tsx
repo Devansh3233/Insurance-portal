@@ -12,8 +12,8 @@ import type { DocumentCategory, PolicyDocument } from './components/PolicyDocume
 import ContactsDialog from './components/ContactsDialog'
 import type { Policy } from './types'
 import { createPolicy, deletePolicy, fetchPolicies, updatePolicy } from './lib/policiesApi'
-import { mockContacts } from './data/mockContacts'
-import type { Contact, ContactKind } from './data/mockContacts'
+import type { Contact, ContactKind } from './types'
+import { createContact, deleteContact, fetchContacts } from './lib/contactsApi'
 
 // The pages App can show. No router yet, so we track it in state.
 type Page = 'login' | 'signup' | 'dashboard' | 'policies' | 'policy-details' | 'add-policy'
@@ -127,24 +127,65 @@ function App() {
   // gone after a page refresh. A backend with real file storage comes later.
   const [documents, setDocuments] = useState<PolicyDocument[]>([])
 
-  // The broker and carrier directory (separate from policies), in memory only.
-  const [contacts, setContacts] = useState<Contact[]>(mockContacts)
+  // The user's Brokers / Carriers directory, loaded from Supabase. A new user
+  // starts with none. It works just like the policies list above, but loads
+  // on its own: if contacts fail to load, the policy pages still work, and
+  // the error shows inside the Brokers / Carriers pop-up instead.
+  const [contacts, setContacts] = useState<Contact[]>([])
+  // Whose contacts are in the list once loading has finished (null = nobody's yet).
+  const [contactsLoadedForUserId, setContactsLoadedForUserId] = useState<string | null>(null)
+  // The message to show if loading contacts failed ('' = no error).
+  const [contactsLoadError, setContactsLoadError] = useState('')
+  // Increased by the pop-up's "Try again" button to load again.
+  const [contactsLoadAttempt, setContactsLoadAttempt] = useState(0)
   // Which Contacts pop-up is open: 'broker', 'carrier', or null for none.
   const [openContacts, setOpenContacts] = useState<ContactKind | null>(null)
 
-  // Adds a contact with an id one higher than any existing one.
-  function handleAddContact(newContact: Omit<Contact, 'id'>) {
-    let highestId = 0
-    for (const contact of contacts) {
-      if (contact.id > highestId) highestId = contact.id
+  // Load the contacts whenever a (different) user logs in.
+  useEffect(() => {
+    if (userId === null) return
+
+    // Same safety as for policies: ignore an answer meant for a previous user.
+    let ignore = false
+    fetchContacts().then(
+      (loaded) => {
+        if (ignore) return
+        setContacts(loaded)
+        setContactsLoadError('')
+        setContactsLoadedForUserId(userId)
+      },
+      (error: Error) => {
+        if (ignore) return
+        setContacts([])
+        setContactsLoadError(error.message)
+        setContactsLoadedForUserId(userId)
+      },
+    )
+    return () => {
+      ignore = true
     }
-    setContacts([...contacts, { ...newContact, id: highestId + 1 }])
+  }, [userId, contactsLoadAttempt])
+
+  const contactsLoading = userId !== null && contactsLoadedForUserId !== userId
+
+  function handleRetryContacts() {
+    setContactsLoadedForUserId(null) // shows "Loading…" in the pop-up again
+    setContactsLoadError('')
+    setContactsLoadAttempt((count) => count + 1)
   }
 
-  // Removes one contact. Policies keep their own copy of company/broker
-  // details, so no policy changes.
-  function handleDeleteContact(contactId: number) {
-    setContacts(contacts.filter((contact) => contact.id !== contactId))
+  // Saves a new contact (the database gives it its id), then adds it to the
+  // list. If saving fails, the error goes back to the pop-up's form.
+  async function handleAddContact(newContact: Omit<Contact, 'id'>): Promise<void> {
+    const created = await createContact(newContact)
+    setContacts((current) => [...current, created])
+  }
+
+  // Deletes one contact in Supabase, then removes it from the list. Policies
+  // keep their own copy of company/broker details, so no policy changes.
+  async function handleDeleteContact(contactId: number): Promise<void> {
+    await deleteContact(contactId)
+    setContacts((current) => current.filter((contact) => contact.id !== contactId))
   }
 
   function handleSelectPolicy(policyId: number) {
@@ -244,11 +285,15 @@ function App() {
     const { error } = await supabase.auth.signOut()
     // If the server couldn't be reached, still log out of this browser.
     if (error) await supabase.auth.signOut({ scope: 'local' })
-    // Forget this user's policies, so nothing of theirs stays in memory.
+    // Forget this user's policies and contacts, so nothing of theirs stays in memory.
     setPolicies([])
     setLoadedForUserId(null)
     setLoadError('')
     setSelectedPolicyId(null)
+    setContacts([])
+    setContactsLoadedForUserId(null)
+    setContactsLoadError('')
+    setOpenContacts(null)
     setCurrentPage('login')
   }
 
@@ -363,12 +408,16 @@ function App() {
       {renderPage()}
 
       {/* The Brokers / Carriers pop-up sits on top of whichever page is showing.
-          It only exists while open, so its "Add new" form starts fresh each time. */}
-      {openContacts !== null && (
+          It only exists while open, so its "Add new" form starts fresh each time.
+          Only for logged-in users (e.g. not if the login expires while it's open). */}
+      {session && openContacts !== null && (
         <ContactsDialog
           key={openContacts}
           kind={openContacts}
           contacts={contacts}
+          loading={contactsLoading}
+          loadError={contactsLoadError}
+          onRetryLoad={handleRetryContacts}
           onAdd={handleAddContact}
           onDelete={handleDeleteContact}
           onClose={() => setOpenContacts(null)}

@@ -120,6 +120,25 @@ export type Policy = {
   drivers?: Driver[]
 }
 
+// The user's contact directory: insurance companies (carriers) and brokers.
+// It's separate from the policies: changing or deleting a contact never
+// changes a policy. Saved in the database's contacts table; lib/contactsApi.ts
+// translates the names (agent_name <-> agentName).
+export type ContactKind = 'broker' | 'carrier'
+
+// One type for both kinds, so a single pop-up can show either list.
+// The id is created by the database.
+export type Contact = {
+  id: number
+  kind: ContactKind
+  name: string // the carrier's company name, or the broker's agency name
+  agentName?: string // brokers only
+  phone: string
+  email: string
+  address: string
+  website?: string // carriers only
+}
+
 // Which "What's covered" fields each policy type has. Saved values are matched
 // by label, so they show up in the edit form.
 // Vehicles are stored separately (see Policy.vehicles), so Auto has no fields here,

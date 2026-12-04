@@ -17,6 +17,7 @@
 // Every function either returns the result or THROWS an Error whose message
 // is safe to show on screen.
 import { supabase } from './supabase'
+import { failure } from './apiErrors'
 import { isVehiclePolicy } from '../types'
 import type {
   CoveredDetail,
@@ -198,16 +199,6 @@ function rowToPolicy(row: PolicyRow, vehicleRows: VehicleRow[], driverRows: Driv
 // Sorts rows by id (= the order they were added).
 function byId(a: { id: number }, b: { id: number }): number {
   return a.id - b.id
-}
-
-// Turns a Supabase error into an Error with a message for the screen.
-// The technical details go to the browser console (F12) to help debugging.
-function failure(whatFailed: string, error: unknown): Error {
-  console.error(whatFailed, error)
-  return new Error(
-    `${whatFailed}. Please check your internet connection and try again. ` +
-      'If it keeps happening, log out and log back in.',
-  )
 }
 
 // ---------------------------------------------------------------------------
