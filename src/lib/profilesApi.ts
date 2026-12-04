@@ -1,4 +1,5 @@
-// Loading and saving the logged-in user's profile (name, phone, business).
+// Loading and saving the logged-in user's profile (name, phone, business,
+// and whether they want renewal reminder emails).
 // The profile row is created by the database itself when the user signs up
 // (see supabase/profiles.sql), so the app only ever reads and updates it.
 //
@@ -16,9 +17,10 @@ type ProfileRow = {
   last_name: string
   phone: string | null
   business_name: string | null
+  email_reminders: boolean
 }
 
-const COLUMNS = 'first_name, last_name, phone, business_name'
+const COLUMNS = 'first_name, last_name, phone, business_name, email_reminders'
 
 function rowToProfile(row: ProfileRow): Profile {
   return {
@@ -26,6 +28,7 @@ function rowToProfile(row: ProfileRow): Profile {
     lastName: row.last_name,
     phone: row.phone ?? '',
     businessName: row.business_name ?? '',
+    emailReminders: row.email_reminders,
   }
 }
 
@@ -53,6 +56,7 @@ export async function updateProfile(userId: string, profile: Profile): Promise<P
       last_name: profile.lastName,
       phone: profile.phone === '' ? null : profile.phone,
       business_name: profile.businessName === '' ? null : profile.businessName,
+      email_reminders: profile.emailReminders,
     })
     .eq('id', userId)
     .select(COLUMNS)

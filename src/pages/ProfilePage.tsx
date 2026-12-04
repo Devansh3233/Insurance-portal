@@ -87,6 +87,7 @@ function ProfileForm({ email, profile, onSave }: ProfileFormProps) {
   // Shown nicely formatted: '3125550100' -> '(312) 555-0100'.
   const [phone, setPhone] = useState(formatUsPhone(profile.phone))
   const [businessName, setBusinessName] = useState(profile.businessName)
+  const [emailReminders, setEmailReminders] = useState(profile.emailReminders)
 
   const [errors, setErrors] = useState<ProfileErrors>({})
   const [saving, setSaving] = useState(false)
@@ -116,6 +117,7 @@ function ProfileForm({ email, profile, onSave }: ProfileFormProps) {
         lastName: lastName.trim(),
         phone: digits, // saved as digits only
         businessName: businessName.trim(),
+        emailReminders,
       })
       setPhone(formatUsPhone(digits)) // tidy what's shown, e.g. 312.555.0100 -> (312) 555-0100
       setSavedMessage('Your profile was saved.')
@@ -172,6 +174,22 @@ function ProfileForm({ email, profile, onSave }: ProfileFormProps) {
             onChange={setBusinessName}
           />
         </div>
+      </section>
+
+      <section className="edit-section">
+        <h2 className="edit-section-title">Notifications</h2>
+        <label className="edit-checkbox">
+          <input
+            type="checkbox"
+            checked={emailReminders}
+            onChange={(event) => setEmailReminders(event.target.checked)}
+            aria-describedby="profile-reminders-help"
+          />
+          Email me renewal reminders
+        </label>
+        <p id="profile-reminders-help" className="profile-help">
+          We&apos;ll email you 30 days and 15 days before each policy renews.
+        </p>
       </section>
 
       {saveError && (

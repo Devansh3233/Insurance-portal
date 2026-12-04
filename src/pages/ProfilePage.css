@@ -18,3 +18,10 @@
   border: 1px solid #bbf7d0;
   border-radius: 8px;
 }
+
+/* Small grey note under the reminders checkbox */
+.profile-help {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
