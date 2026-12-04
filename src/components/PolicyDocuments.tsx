@@ -1,71 +1,24 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
+import { DOCUMENT_CATEGORIES, MAX_FILE_SIZE, findAllowedType } from '../types'
+import type { DocumentCategory, PolicyDocument } from '../types'
+import { getDocumentLink } from '../lib/documentsApi'
 import './PolicyDocuments.css'
 
-export type DocumentCategory =
-  | 'Policy Declaration'
-  | 'Insurance Card'
-  | 'Renewal Notice'
-  | 'Proof of Insurance'
-  | 'Other'
-
-// One uploaded file. Only these details are kept in state: the file itself
-// stays in the browser's memory, reachable through `url`.
-export type PolicyDocument = {
-  id: number
-  policyId: number // which policy this document belongs to
-  fileName: string
-  fileType: string // MIME type, e.g. 'application/pdf'
-  fileSize: number // in bytes
-  uploadedAt: string // ISO date-time text
-  category: DocumentCategory
-  // Temporary link made by URL.createObjectURL. It only works in this browser
-  // tab and is lost on refresh; real file storage needs a backend (later).
-  url: string
-}
-
 type PolicyDocumentsProps = {
-  documents: PolicyDocument[]
-  onUpload: (file: File, category: DocumentCategory) => void
-  onDelete: (documentId: number) => void
+  documents: PolicyDocument[] // only this policy's documents
+  loading: boolean // true while the documents are still coming from Supabase
+  loadError: string // message if loading failed ('' = no error)
+  onRetryLoad: () => void
+  // Both save to Supabase. They finish when it's done, or THROW an Error
+  // (with a message for the screen) if it failed.
+  onUpload: (file: File, category: DocumentCategory) => Promise<void>
+  onDelete: (doc: PolicyDocument) => Promise<void>
 }
 
-const CATEGORIES: DocumentCategory[] = [
-  'Policy Declaration',
-  'Insurance Card',
-  'Renewal Notice',
-  'Proof of Insurance',
-  'Other',
-]
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB in bytes
-
-// The only file types we accept. PDFs and images can be shown safely in a
-// new tab; DOCX files can't be shown by the browser, so they download instead.
-// HTML or SVG files are NOT allowed: opened from a temporary link they could
-// run scripts with this app's permissions.
-const ALLOWED_TYPES = [
-  { extension: 'pdf', mimeType: 'application/pdf', label: 'PDF', canOpen: true },
-  { extension: 'png', mimeType: 'image/png', label: 'PNG', canOpen: true },
-  { extension: 'jpg', mimeType: 'image/jpeg', label: 'JPG', canOpen: true },
-  { extension: 'jpeg', mimeType: 'image/jpeg', label: 'JPG', canOpen: true },
-  {
-    extension: 'docx',
-    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    label: 'DOCX',
-    canOpen: false,
-  },
-]
-
-// 'Card.PDF' -> 'pdf'. Returns '' if there's no dot.
-function getExtension(fileName: string): string {
-  const dotIndex = fileName.lastIndexOf('.')
-  if (dotIndex === -1) return ''
-  return fileName.slice(dotIndex + 1).toLowerCase()
-}
-
-function findAllowedType(fileName: string) {
-  return ALLOWED_TYPES.find((type) => type.extension === getExtension(fileName))
+// The message inside a thrown error, or a general one if there isn't one.
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
 // Returns an error message, or null if the file is OK to upload.
@@ -97,17 +50,29 @@ function formatUploadDate(isoText: string): string {
   })
 }
 
-// Only open in a new tab when both the name AND the browser's file type say
-// it's a PDF or image. Anything else is offered as a download.
+// Only open in a new tab when both the name AND the saved file type say it's
+// a PDF or image. Anything else is offered as a download only.
 function canOpenInBrowser(doc: PolicyDocument): boolean {
   const allowed = findAllowedType(doc.fileName)
   return allowed !== undefined && allowed.canOpen && allowed.mimeType === doc.fileType
 }
 
-function PolicyDocuments({ documents, onUpload, onDelete }: PolicyDocumentsProps) {
+function PolicyDocuments({
+  documents,
+  loading,
+  loadError,
+  onRetryLoad,
+  onUpload,
+  onDelete,
+}: PolicyDocumentsProps) {
   const [category, setCategory] = useState<DocumentCategory>('Policy Declaration')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  // One message for anything that went wrong in this section ('' = none).
   const [error, setError] = useState('')
+  // true while a file is being uploaded.
+  const [uploading, setUploading] = useState(false)
+  // The document being deleted right now, or null.
+  const [deletingId, setDeletingId] = useState<number | null>(null)
 
   // A ref lets us reach the real <input> element to clear it after an upload
   // (a file input's value can't be set from state like a text input's).
@@ -135,20 +100,74 @@ function PolicyDocuments({ documents, onUpload, onDelete }: PolicyDocumentsProps
     setSelectedFile(file)
   }
 
-  function handleUpload() {
+  async function handleUpload() {
+    if (uploading) return
     if (selectedFile === null) {
       setError('Choose a file to upload.')
       return
     }
-    onUpload(selectedFile, category)
-    clearFileInput()
-    setCategory('Policy Declaration')
+
+    setError('')
+    setUploading(true)
+    try {
+      await onUpload(selectedFile, category)
+      // Uploaded: clear the form for the next file.
+      clearFileInput()
+      setCategory('Policy Declaration')
+    } catch (uploadError) {
+      // Not uploaded: keep the chosen file so the user can simply try again.
+      setError(errorMessage(uploadError))
+    } finally {
+      setUploading(false)
+    }
   }
 
-  function handleDelete(doc: PolicyDocument) {
+  async function handleDelete(doc: PolicyDocument) {
     // window.confirm shows the browser's OK / Cancel box and returns true for OK.
     const confirmed = window.confirm(`Delete "${doc.fileName}"? This can't be undone.`)
-    if (confirmed) onDelete(doc.id)
+    if (!confirmed) return
+
+    setError('')
+    setDeletingId(doc.id)
+    try {
+      await onDelete(doc)
+    } catch (deleteError) {
+      setError(errorMessage(deleteError))
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  // Open (in a new tab) or Download. Files are private, so we first ask
+  // Supabase for a link that works for 60 seconds, then go to it.
+  async function handleOpen(doc: PolicyDocument, asDownload: boolean) {
+    setError('')
+
+    // Browsers block new tabs that aren't opened right when the user clicks.
+    // Asking Supabase takes a moment, so we open an empty tab NOW and send it
+    // to the file once the link arrives.
+    let newTab: Window | null = null
+    if (!asDownload) {
+      newTab = window.open('', '_blank')
+      if (newTab === null) {
+        setError('Your browser blocked the new tab. Allow pop-ups for this site, or use Download.')
+        return
+      }
+      newTab.opener = null // the new tab can't control this page
+    }
+
+    try {
+      const link = await getDocumentLink(doc, asDownload)
+      if (newTab) {
+        newTab.location.href = link
+      } else {
+        // A download link makes the browser save the file; this page stays open.
+        window.location.assign(link)
+      }
+    } catch (openError) {
+      newTab?.close()
+      setError(errorMessage(openError))
+    }
   }
 
   return (
@@ -161,9 +180,10 @@ function PolicyDocuments({ documents, onUpload, onDelete }: PolicyDocumentsProps
           <select
             id="doc-category"
             value={category}
+            disabled={uploading}
             onChange={(event) => setCategory(event.target.value as DocumentCategory)}
           >
-            {CATEGORIES.map((item) => (
+            {DOCUMENT_CATEGORIES.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
@@ -179,14 +199,20 @@ function PolicyDocuments({ documents, onUpload, onDelete }: PolicyDocumentsProps
             type="file"
             // accept only filters the file picker; checkFile() is the real check.
             accept=".pdf,.png,.jpg,.jpeg,.docx"
+            disabled={uploading}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'doc-error' : undefined}
             onChange={handleFileChange}
           />
         </div>
 
-        <button type="button" className="doc-upload-button" onClick={handleUpload}>
-          Upload
+        <button
+          type="button"
+          className="doc-upload-button"
+          onClick={handleUpload}
+          disabled={uploading || loading || loadError !== ''}
+        >
+          {uploading ? 'Uploading…' : 'Upload'}
         </button>
       </div>
 
@@ -196,12 +222,27 @@ function PolicyDocuments({ documents, onUpload, onDelete }: PolicyDocumentsProps
         </p>
       )}
 
-      {documents.length === 0 ? (
+      {loading ? (
+        <p className="details-empty" role="status">
+          Loading documents…
+        </p>
+      ) : loadError ? (
+        // Say so, instead of an empty list that would look like "no documents".
+        <div>
+          <p className="doc-error" role="alert">
+            {loadError}
+          </p>
+          <button type="button" className="doc-action" onClick={onRetryLoad}>
+            Try again
+          </button>
+        </div>
+      ) : documents.length === 0 ? (
         <p className="details-empty">No documents uploaded for this policy yet.</p>
       ) : (
         <ul className="doc-list">
           {documents.map((doc) => {
             const typeLabel = findAllowedType(doc.fileName)?.label ?? 'File'
+            const isDeleting = deletingId === doc.id
 
             return (
               <li key={doc.id} className="doc-item">
@@ -216,25 +257,30 @@ function PolicyDocuments({ documents, onUpload, onDelete }: PolicyDocumentsProps
 
                 <div className="doc-actions">
                   {canOpenInBrowser(doc) && (
-                    <a
+                    <button
+                      type="button"
                       className="doc-action"
-                      href={doc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      onClick={() => handleOpen(doc, false)}
+                      disabled={isDeleting}
                     >
                       Open
-                    </a>
+                    </button>
                   )}
-                  {/* The download attribute saves the file under its original name. */}
-                  <a className="doc-action" href={doc.url} download={doc.fileName}>
+                  <button
+                    type="button"
+                    className="doc-action"
+                    onClick={() => handleOpen(doc, true)}
+                    disabled={isDeleting}
+                  >
                     Download
-                  </a>
+                  </button>
                   <button
                     type="button"
                     className="doc-action doc-delete"
                     onClick={() => handleDelete(doc)}
+                    disabled={deletingId !== null}
                   >
-                    Delete
+                    {isDeleting ? 'Deleting…' : 'Delete'}
                   </button>
                 </div>
               </li>
@@ -242,11 +288,6 @@ function PolicyDocuments({ documents, onUpload, onDelete }: PolicyDocumentsProps
           })}
         </ul>
       )}
-
-      <p className="doc-session-note">
-        Documents are kept only while this browser tab is open. They are not saved yet and will be
-        lost if you refresh the page.
-      </p>
     </section>
   )
 }

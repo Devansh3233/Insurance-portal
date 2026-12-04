@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Policy } from '../types'
+import type { DocumentCategory, Policy, PolicyDocument } from '../types'
 import {
   describePaymentMethod,
   formatDate,
@@ -18,7 +18,6 @@ import PolicyEditForm from '../components/PolicyEditForm'
 import RenewalForm from '../components/RenewalForm'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PolicyDocuments from '../components/PolicyDocuments'
-import type { DocumentCategory, PolicyDocument } from '../components/PolicyDocuments'
 // Reuse the Dashboard's layout and header styles so all pages match.
 import './DashboardPage.css'
 import './PolicyDetailsPage.css'
@@ -28,11 +27,14 @@ type PolicyDetailsPageProps = {
   // The page looks the policy up by id in the list App loaded from Supabase.
   policyId: number | null
   documents: PolicyDocument[] // only this policy's documents
-  // Both save to Supabase and throw an Error if that fails.
+  documentsLoading: boolean
+  documentsLoadError: string // '' = no error
+  onRetryDocuments: () => void
+  // These save to Supabase and throw an Error if that fails.
   onUpdatePolicy: (updated: Policy) => Promise<void>
   onDeletePolicy: (policyId: number) => Promise<void>
-  onAddDocument: (policyId: number, file: File, category: DocumentCategory) => void
-  onDeleteDocument: (documentId: number) => void
+  onAddDocument: (policyId: number, file: File, category: DocumentCategory) => Promise<void>
+  onDeleteDocument: (doc: PolicyDocument) => Promise<void>
   onBack: () => void
   onNavigate: (item: NavItem) => void
   onLogOutClick: () => void
@@ -65,6 +67,9 @@ function PolicyDetailsPage({
   policies,
   policyId,
   documents,
+  documentsLoading,
+  documentsLoadError,
+  onRetryDocuments,
   onUpdatePolicy,
   onDeletePolicy,
   onAddDocument,
@@ -471,9 +476,13 @@ function PolicyDetailsPage({
                   </section>
                 )}
 
-                {/* Documents live in App's state (in memory only), not in the policy data. */}
+                {/* Documents are saved separately from the policy (Supabase Storage
+                    + the documents table), and App loads them on their own. */}
                 <PolicyDocuments
                   documents={documents}
+                  loading={documentsLoading}
+                  loadError={documentsLoadError}
+                  onRetryLoad={onRetryDocuments}
                   onUpload={(file, category) => onAddDocument(policy.id, file, category)}
                   onDelete={onDeleteDocument}
                 />

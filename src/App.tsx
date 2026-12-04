@@ -8,8 +8,9 @@ import MyPoliciesPage from './pages/MyPoliciesPage'
 import PolicyDetailsPage from './pages/PolicyDetailsPage'
 import AddPolicyPage from './pages/AddPolicyPage'
 import type { NavItem } from './components/Sidebar'
-import type { DocumentCategory, PolicyDocument } from './components/PolicyDocuments'
 import ContactsDialog from './components/ContactsDialog'
+import type { DocumentCategory, PolicyDocument } from './types'
+import { deleteDocument, fetchDocuments, uploadDocument } from './lib/documentsApi'
 import type { Policy } from './types'
 import { createPolicy, deletePolicy, fetchPolicies, updatePolicy } from './lib/policiesApi'
 import type { Contact, ContactKind } from './types'
@@ -122,10 +123,46 @@ function App() {
   // Where the user was when they opened Add Policy, so Cancel can go back there.
   const [pageBeforeAdd, setPageBeforeAdd] = useState<Page>('dashboard')
 
-  // Uploaded documents for ALL policies, each tagged with its policyId.
-  // Kept separate from the policy data, and only in memory: the files are
-  // gone after a page refresh. A backend with real file storage comes later.
+  // The user's uploaded documents for ALL policies, each tagged with its
+  // policyId, loaded from Supabase. Same pattern as contacts below: they load
+  // on their own, and if they fail, only the Documents section shows an error.
   const [documents, setDocuments] = useState<PolicyDocument[]>([])
+  const [documentsLoadedForUserId, setDocumentsLoadedForUserId] = useState<string | null>(null)
+  const [documentsLoadError, setDocumentsLoadError] = useState('')
+  const [documentsLoadAttempt, setDocumentsLoadAttempt] = useState(0)
+
+  // Load the documents whenever a (different) user logs in.
+  useEffect(() => {
+    if (userId === null) return
+
+    // Ignore an answer meant for a previous user.
+    let ignore = false
+    fetchDocuments().then(
+      (loaded) => {
+        if (ignore) return
+        setDocuments(loaded)
+        setDocumentsLoadError('')
+        setDocumentsLoadedForUserId(userId)
+      },
+      (error: Error) => {
+        if (ignore) return
+        setDocuments([])
+        setDocumentsLoadError(error.message)
+        setDocumentsLoadedForUserId(userId)
+      },
+    )
+    return () => {
+      ignore = true
+    }
+  }, [userId, documentsLoadAttempt])
+
+  const documentsLoading = userId !== null && documentsLoadedForUserId !== userId
+
+  function handleRetryDocuments() {
+    setDocumentsLoadedForUserId(null) // shows "Loading documents…" again
+    setDocumentsLoadError('')
+    setDocumentsLoadAttempt((count) => count + 1)
+  }
 
   // The user's Brokers / Carriers directory, loaded from Supabase. A new user
   // starts with none. It works just like the policies list above, but loads
@@ -220,47 +257,31 @@ function App() {
 
   // Removes a policy for good (there's no archive or undo in V1).
   // filter() builds a NEW array without that policy, like the other updates.
+  // deletePolicy also removes the policy's documents and their files in Supabase.
   async function handleDeletePolicy(policyId: number): Promise<void> {
     await deletePolicy(policyId)
     setPolicies((current) => current.filter((policy) => policy.id !== policyId))
-
-    // Its documents (still kept only in memory) go too.
-    for (const doc of documents) {
-      if (doc.policyId === policyId) URL.revokeObjectURL(doc.url)
-    }
-    setDocuments(documents.filter((doc) => doc.policyId !== policyId))
+    setDocuments((current) => current.filter((doc) => doc.policyId !== policyId))
 
     setSelectedPolicyId(null)
     setCurrentPage('policies')
     window.scrollTo(0, 0)
   }
 
-  // Keeps a document in memory. URL.createObjectURL gives the file a temporary
-  // link (only valid in this browser tab) so it can be opened or downloaded.
-  function handleAddDocument(policyId: number, file: File, category: DocumentCategory) {
-    let highestId = 0
-    for (const doc of documents) {
-      if (doc.id > highestId) highestId = doc.id
-    }
-
-    const newDocument: PolicyDocument = {
-      id: highestId + 1,
-      policyId,
-      fileName: file.name,
-      fileType: file.type,
-      fileSize: file.size,
-      uploadedAt: new Date().toISOString(),
-      category,
-      url: URL.createObjectURL(file),
-    }
-    setDocuments([...documents, newDocument])
+  // Uploads the file and saves its details, then adds it to the list.
+  // If it fails, the error goes back to the Documents section, which shows it.
+  async function handleAddDocument(
+    policyId: number,
+    file: File,
+    category: DocumentCategory,
+  ): Promise<void> {
+    const created = await uploadDocument(policyId, file, category)
+    setDocuments((current) => [...current, created])
   }
 
-  function handleDeleteDocument(documentId: number) {
-    const doc = documents.find((item) => item.id === documentId)
-    // Release the temporary link so the browser can free the file's memory.
-    if (doc) URL.revokeObjectURL(doc.url)
-    setDocuments(documents.filter((item) => item.id !== documentId))
+  async function handleDeleteDocument(doc: PolicyDocument): Promise<void> {
+    await deleteDocument(doc)
+    setDocuments((current) => current.filter((item) => item.id !== doc.id))
   }
 
   // Called when a sidebar link (or the Dashboard's Add Policy button) is clicked.
@@ -285,11 +306,15 @@ function App() {
     const { error } = await supabase.auth.signOut()
     // If the server couldn't be reached, still log out of this browser.
     if (error) await supabase.auth.signOut({ scope: 'local' })
-    // Forget this user's policies and contacts, so nothing of theirs stays in memory.
+    // Forget this user's policies, documents and contacts, so nothing of
+    // theirs stays in memory.
     setPolicies([])
     setLoadedForUserId(null)
     setLoadError('')
     setSelectedPolicyId(null)
+    setDocuments([])
+    setDocumentsLoadedForUserId(null)
+    setDocumentsLoadError('')
     setContacts([])
     setContactsLoadedForUserId(null)
     setContactsLoadError('')
@@ -372,6 +397,9 @@ function App() {
           policyId={selectedPolicyId}
           // Only this policy's documents are passed down.
           documents={documents.filter((doc) => doc.policyId === selectedPolicyId)}
+          documentsLoading={documentsLoading}
+          documentsLoadError={documentsLoadError}
+          onRetryDocuments={handleRetryDocuments}
           onUpdatePolicy={handleUpdatePolicy}
           onDeletePolicy={handleDeletePolicy}
           onAddDocument={handleAddDocument}

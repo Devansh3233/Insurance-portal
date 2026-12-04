@@ -18,6 +18,7 @@
 // is safe to show on screen.
 import { supabase } from './supabase'
 import { failure } from './apiErrors'
+import { fetchPolicyFilePaths, removeStoredFiles } from './documentsApi'
 import { isVehiclePolicy } from '../types'
 import type {
   CoveredDetail,
@@ -345,9 +346,18 @@ export async function updatePolicy(policy: Policy): Promise<Policy> {
   return rowToPolicy(rows[0], vehicleRows, driverRows)
 }
 
-// DELETE: removes a policy. The database removes its vehicles and drivers
-// automatically ("on delete cascade" in schema.sql).
+// DELETE: removes a policy. The database removes its vehicles, drivers and
+// document rows automatically ("on delete cascade" in schema.sql), but not
+// the files in Storage, so we remove those ourselves:
+//   1. Note where this policy's files are (before their rows disappear).
+//   2. Delete the policy.
+//   3. Delete the files.
+// If step 2 fails, nothing has been removed at all.
 export async function deletePolicy(policyId: number): Promise<void> {
+  const filePaths = await fetchPolicyFilePaths(policyId)
+
   const { error } = await supabase.from('policies').delete().eq('id', policyId)
   if (error) throw failure("Couldn't delete the policy", error)
+
+  await removeStoredFiles(filePaths)
 }

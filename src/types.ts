@@ -139,6 +139,66 @@ export type Contact = {
   website?: string // carriers only
 }
 
+export type DocumentCategory =
+  | 'Policy Declaration'
+  | 'Insurance Card'
+  | 'Renewal Notice'
+  | 'Proof of Insurance'
+  | 'Other'
+
+export const DOCUMENT_CATEGORIES: DocumentCategory[] = [
+  'Policy Declaration',
+  'Insurance Card',
+  'Renewal Notice',
+  'Proof of Insurance',
+  'Other',
+]
+
+// The details of one uploaded file. The file itself is in Supabase Storage
+// (bucket "policy-documents"); these details are a row in the documents table.
+// lib/documentsApi.ts translates the names (file_name <-> fileName).
+export type PolicyDocument = {
+  id: number // created by the database
+  policyId: number // which policy this document belongs to
+  fileName: string // the original name, e.g. 'Insurance card.pdf'
+  fileType: string // MIME type, e.g. 'application/pdf'
+  fileSize: number // in bytes
+  uploadedAt: string // ISO date-time text
+  category: DocumentCategory
+  storagePath: string // where the file is in the bucket: '<user id>/<policy id>/<random>.pdf'
+}
+
+export const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB in bytes
+
+// The only file types we accept (supabase/storage.sql allows the same ones).
+// PDFs and images can be shown safely in a new tab; DOCX files can't be shown
+// by the browser, so they download instead. HTML or SVG files are NOT allowed:
+// they could contain scripts.
+export const ALLOWED_FILE_TYPES = [
+  { extension: 'pdf', mimeType: 'application/pdf', label: 'PDF', canOpen: true },
+  { extension: 'png', mimeType: 'image/png', label: 'PNG', canOpen: true },
+  { extension: 'jpg', mimeType: 'image/jpeg', label: 'JPG', canOpen: true },
+  { extension: 'jpeg', mimeType: 'image/jpeg', label: 'JPG', canOpen: true },
+  {
+    extension: 'docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    label: 'DOCX',
+    canOpen: false,
+  },
+]
+
+// 'Card.PDF' -> 'pdf'. Returns '' if there's no dot.
+export function getExtension(fileName: string): string {
+  const dotIndex = fileName.lastIndexOf('.')
+  if (dotIndex === -1) return ''
+  return fileName.slice(dotIndex + 1).toLowerCase()
+}
+
+// The allowed type matching a file name's extension, or undefined if it isn't allowed.
+export function findAllowedType(fileName: string) {
+  return ALLOWED_FILE_TYPES.find((type) => type.extension === getExtension(fileName))
+}
+
 // Which "What's covered" fields each policy type has. Saved values are matched
 // by label, so they show up in the edit form.
 // Vehicles are stored separately (see Policy.vehicles), so Auto has no fields here,
