@@ -9,6 +9,8 @@
   width: 100%;
   max-width: 1200px;
   padding: 32px;
+  /* Room for the floating "Ask about my policies" button. */
+  padding-bottom: 96px;
   display: flex;
   flex-direction: column;
   gap: 24px;

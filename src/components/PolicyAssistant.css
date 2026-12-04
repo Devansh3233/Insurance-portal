@@ -1,0 +1,259 @@
+/* The policy assistant on the Dashboard: a floating button in the bottom
+   right corner, and the chat panel it opens just above it. */
+
+.assistant-open-button {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #ffffff;
+  background: #1e3a8a;
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+
+.assistant-open-button:hover {
+  background: #1e40af;
+}
+
+.assistant-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 84px;
+  z-index: 50;
+  width: 380px;
+  max-height: min(600px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.2);
+  overflow: hidden;
+}
+
+.assistant-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px 4px;
+}
+
+.assistant-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.assistant-close {
+  width: 32px;
+  height: 32px;
+  font-size: 22px;
+  line-height: 1;
+  color: #64748b;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.assistant-close:hover {
+  color: #0f172a;
+  background: #f1f5f9;
+}
+
+.assistant-note {
+  margin: 0;
+  padding: 0 16px 10px;
+  font-size: 12px;
+  color: #64748b;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* The conversation. It scrolls; the rest of the panel stays put. */
+.assistant-log {
+  flex: 1;
+  min-height: 160px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.assistant-message {
+  max-width: 85%;
+  margin: 0;
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  border-radius: 12px;
+  /* Keeps the line breaks and "-" lists in the AI's answers. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.assistant-message p {
+  margin: 0;
+}
+
+.assistant-message-ai {
+  align-self: flex-start;
+  color: #0f172a;
+  background: #f1f5f9;
+  border-bottom-left-radius: 4px;
+}
+
+.assistant-message-user {
+  align-self: flex-end;
+  color: #ffffff;
+  background: #1e3a8a;
+  border-bottom-right-radius: 4px;
+}
+
+.assistant-thinking {
+  color: #64748b;
+  font-style: italic;
+}
+
+.assistant-add-button {
+  margin-top: 8px;
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #ffffff;
+  background: #1e3a8a;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.assistant-error {
+  margin: 0 16px 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+/* Example questions */
+.assistant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 16px 10px;
+}
+
+.assistant-chip {
+  padding: 6px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.assistant-chip:hover {
+  background: #dbeafe;
+}
+
+.assistant-form {
+  padding: 10px 16px 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.assistant-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  resize: none;
+}
+
+.assistant-input:focus-visible {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+.assistant-form-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.assistant-counter {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.assistant-send {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #ffffff;
+  background: #1e3a8a;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.assistant-send:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.assistant-open-button:focus-visible,
+.assistant-close:focus-visible,
+.assistant-chip:focus-visible,
+.assistant-send:focus-visible,
+.assistant-add-button:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
+/* Read by screen readers, but not shown on screen. */
+.assistant-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Phones: the panel fills the width of the screen. */
+@media (max-width: 600px) {
+  .assistant-panel {
+    right: 12px;
+    left: 12px;
+    bottom: 76px;
+    width: auto;
+  }
+
+  .assistant-open-button {
+    right: 12px;
+    bottom: 16px;
+  }
+}
