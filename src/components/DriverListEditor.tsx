@@ -1,5 +1,6 @@
 import type { Driver } from '../types'
 import { createBlankDriver } from '../types'
+import { inputClassName } from './policyFormValidation'
 import './ListEditor.css'
 
 // The editable fields of a driver (everything except id).
@@ -18,6 +19,8 @@ type DriverListEditorProps = {
   errors: Record<number, DriverErrors>
   // Error about the list as a whole, e.g. "Add at least one driver."
   listError?: string
+  // Ids of the inputs filled in from a dec page (shown highlighted).
+  autoFilled: ReadonlySet<string>
   // No state here: every change goes back to the form's draft policy.
   onChange: (drivers: Driver[]) => void
 }
@@ -31,7 +34,13 @@ const DRIVER_FIELDS: { key: DriverField; label: string; inputType: string }[] = 
 
 // Works the same way as VehicleListEditor: each change builds a NEW list,
 // so the original policy is never changed and Cancel keeps working.
-function DriverListEditor({ drivers, errors, listError, onChange }: DriverListEditorProps) {
+function DriverListEditor({
+  drivers,
+  errors,
+  listError,
+  autoFilled,
+  onChange,
+}: DriverListEditorProps) {
   function handleFieldChange(driverId: number, field: DriverField, value: string) {
     const updated = drivers.map((driver) => {
       if (driver.id !== driverId) return driver
@@ -83,7 +92,7 @@ function DriverListEditor({ drivers, errors, listError, onChange }: DriverListEd
                       type={field.inputType}
                       // Stops the browser offering to autofill someone's saved details.
                       autoComplete="off"
-                      className={error ? 'input-error' : ''}
+                      className={inputClassName(error, autoFilled.has(inputId))}
                       aria-invalid={error ? true : undefined}
                       aria-describedby={error ? inputId + '-error' : undefined}
                       value={driver[field.key]}

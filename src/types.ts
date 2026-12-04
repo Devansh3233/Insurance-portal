@@ -177,6 +177,19 @@ export type PolicyDocument = {
   storagePath: string // where the file is in the bucket: '<user id>/<policy id>/<random>.pdf'
 }
 
+// A dec page uploaded on the Add Policy page for auto-fill, before the policy
+// exists. When the policy is saved, it becomes a 'Policy Declaration' document.
+export type DecPageUpload = {
+  storagePath: string // '<user id>/autofill/<random>.pdf'
+  fileName: string
+  fileType: string
+  fileSize: number
+  // What the AI read, saved as documents.extracted_summary. '' if auto-fill
+  // didn't work (then extraction_status is saved as 'failed').
+  summary: string
+  extractionDone: boolean
+}
+
 export const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB in bytes
 
 // The only file types we accept (supabase/storage.sql allows the same ones).

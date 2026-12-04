@@ -1,5 +1,6 @@
 // One labelled text input with an optional error message, styled by the
 // .edit-field classes in PolicyEditForm.css. Shared by the form's sections.
+import { inputClassName } from './policyFormValidation'
 
 type FormTextFieldProps = {
   id: string
@@ -14,6 +15,8 @@ type FormTextFieldProps = {
   autoComplete?: string
   optional?: boolean
   error?: string
+  // true = this value was filled in from a dec page (shown highlighted)
+  highlighted?: boolean
 }
 
 function FormTextField({
@@ -28,6 +31,7 @@ function FormTextField({
   autoComplete,
   optional,
   error,
+  highlighted,
 }: FormTextFieldProps) {
   return (
     <div className="edit-field">
@@ -41,7 +45,7 @@ function FormTextField({
         placeholder={placeholder}
         maxLength={maxLength}
         autoComplete={autoComplete}
-        className={error ? 'input-error' : ''}
+        className={inputClassName(error, highlighted)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? id + '-error' : undefined}
         value={value}

@@ -8,6 +8,8 @@ type CompanyBrokerFieldsProps = {
   // and on again brings it back instead of starting empty.
   originalBroker?: Broker
   errors: EditErrors
+  // Ids of the inputs filled in from a dec page (shown highlighted).
+  autoFilled: ReadonlySet<string>
   // Like the list editors, this hands back the whole updated draft.
   onChange: (updated: Policy) => void
 }
@@ -15,7 +17,13 @@ type CompanyBrokerFieldsProps = {
 const BLANK_BROKER: Broker = { agencyName: '', agentName: '', phone: '', email: '' }
 
 // The "Insurance company" and "Broker / Agent" sections of the policy form.
-function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: CompanyBrokerFieldsProps) {
+function CompanyBrokerFields({
+  draft,
+  originalBroker,
+  errors,
+  autoFilled,
+  onChange,
+}: CompanyBrokerFieldsProps) {
   function updateContact(field: keyof CompanyContact, value: string) {
     onChange({ ...draft, companyContact: { ...draft.companyContact, [field]: value } })
   }
@@ -37,6 +45,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
         <div className="edit-grid">
           <FormTextField
             id="edit-company"
+            highlighted={autoFilled.has('edit-company')}
             label="Company name"
             value={draft.company}
             onChange={(value) => onChange({ ...draft, company: value })}
@@ -44,6 +53,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
           />
           <FormTextField
             id="edit-company-phone"
+            highlighted={autoFilled.has('edit-company-phone')}
             label="Phone"
             type="tel"
             optional
@@ -53,6 +63,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
           />
           <FormTextField
             id="edit-company-email"
+            highlighted={autoFilled.has('edit-company-email')}
             label="Email"
             type="email"
             optional
@@ -62,6 +73,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
           />
           <FormTextField
             id="edit-company-website"
+            highlighted={autoFilled.has('edit-company-website')}
             label="Website"
             type="url"
             optional
@@ -70,6 +82,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
           />
           <FormTextField
             id="edit-company-claims"
+            highlighted={autoFilled.has('edit-company-claims')}
             label="Claims phone"
             type="tel"
             optional
@@ -95,6 +108,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
           <div className="edit-grid edit-broker-grid">
             <FormTextField
               id="edit-broker-agency"
+              highlighted={autoFilled.has('edit-broker-agency')}
               label="Agency name"
               value={draft.broker.agencyName}
               onChange={(value) => updateBroker('agencyName', value)}
@@ -102,6 +116,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             />
             <FormTextField
               id="edit-broker-agent"
+              highlighted={autoFilled.has('edit-broker-agent')}
               label="Agent name"
               value={draft.broker.agentName}
               onChange={(value) => updateBroker('agentName', value)}
@@ -109,6 +124,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             />
             <FormTextField
               id="edit-broker-phone"
+              highlighted={autoFilled.has('edit-broker-phone')}
               label="Phone"
               type="tel"
               optional
@@ -118,6 +134,7 @@ function CompanyBrokerFields({ draft, originalBroker, errors, onChange }: Compan
             />
             <FormTextField
               id="edit-broker-email"
+              highlighted={autoFilled.has('edit-broker-email')}
               label="Email"
               type="email"
               optional

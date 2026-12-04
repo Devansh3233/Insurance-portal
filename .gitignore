@@ -17,6 +17,11 @@ dist-ssr
 .env.local
 .env.*.local
 
+# Supabase CLI's local files (created by "npx supabase link"); never commit them.
+supabase/.temp
+supabase/.branches
+supabase/.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

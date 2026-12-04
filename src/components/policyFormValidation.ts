@@ -170,6 +170,15 @@ export function checkEmail(email: string): string | undefined {
   return undefined
 }
 
+// The CSS classes for an input: red when it has an error, highlighted when
+// it was auto-filled from a dec page (see lib/decPageAutofill.ts).
+export function inputClassName(error?: string, highlighted?: boolean): string {
+  const classes: string[] = []
+  if (error) classes.push('input-error')
+  if (highlighted) classes.push('input-autofilled')
+  return classes.join(' ')
+}
+
 // Today's date as 'YYYY-MM-DD' in the user's time zone, so it can be
 // compared with a date input's value. padStart turns '3' into '03'.
 export function todayText(): string {
