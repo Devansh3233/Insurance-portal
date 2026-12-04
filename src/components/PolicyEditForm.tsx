@@ -15,6 +15,7 @@ import PaymentFields from './PaymentFields'
 import {
   formatPhone,
   fromPaymentText,
+  inputClassName,
   toPaymentText,
   validate,
   validatePayment,
@@ -30,6 +31,11 @@ type PolicyEditFormProps = {
   // Set when the form is opened from "+ Add Vehicle" or "+ Add Driver" on the
   // details page: the form starts with one extra blank entry ready to fill in.
   startWithNew?: 'vehicle' | 'driver' | null
+  // Add Policy auto-fill: the payment fields to start with (instead of the
+  // policy's saved payment), and the ids of the inputs filled in from a dec
+  // page, which are shown highlighted.
+  initialPaymentText?: PaymentText
+  autoFilled?: ReadonlySet<string>
   // Saves to Supabase. Returns a Promise (it takes a moment) and throws an
   // Error if saving failed.
   onSave: (updated: Policy) => Promise<void>
@@ -37,6 +43,9 @@ type PolicyEditFormProps = {
 }
 
 const POLICY_TYPES = Object.keys(COVERED_FIELDS) as PolicyType[]
+
+// Used when nothing was auto-filled.
+const NOTHING_AUTO_FILLED: ReadonlySet<string> = new Set()
 
 // The vehicle list the form starts with.
 function startingVehicles(policy: Policy, addBlank: boolean): Vehicle[] | undefined {
@@ -65,6 +74,8 @@ function PolicyEditForm({
   policy,
   mode = 'edit',
   startWithNew = null,
+  initialPaymentText,
+  autoFilled = NOTHING_AUTO_FILLED,
   onSave,
   onCancel,
 }: PolicyEditFormProps) {
@@ -79,7 +90,9 @@ function PolicyEditForm({
   })
   // The payment fields as typed (text), kept apart from the draft because the
   // saved policy stores money as numbers. Converted when the form is saved.
-  const [paymentText, setPaymentText] = useState<PaymentText>(toPaymentText(policy.payment))
+  const [paymentText, setPaymentText] = useState<PaymentText>(
+    initialPaymentText ?? toPaymentText(policy.payment),
+  )
   const [errors, setErrors] = useState<EditErrors>({})
   // true while waiting for Supabase to save (the buttons are disabled so the
   // policy can't be saved twice by double-clicking).
@@ -211,6 +224,7 @@ function PolicyEditForm({
             <label htmlFor="edit-type">Policy type</label>
             <select
               id="edit-type"
+              className={inputClassName(undefined, autoFilled.has('edit-type'))}
               value={draft.type}
               onChange={(event) => handleTypeChange(event.target.value as PolicyType)}
             >
@@ -227,7 +241,7 @@ function PolicyEditForm({
             <input
               id="edit-policy-number"
               type="text"
-              className={errors.policyNumber ? 'input-error' : ''}
+              className={inputClassName(errors.policyNumber, autoFilled.has('edit-policy-number'))}
               aria-invalid={errors.policyNumber ? true : undefined}
               aria-describedby={errors.policyNumber ? 'edit-policy-number-error' : undefined}
               value={draft.policyNumber}
@@ -246,7 +260,7 @@ function PolicyEditForm({
             <input
               id="edit-effective"
               type="date"
-              className={errors.effectiveDate ? 'input-error' : ''}
+              className={inputClassName(errors.effectiveDate, autoFilled.has('edit-effective'))}
               aria-invalid={errors.effectiveDate ? true : undefined}
               aria-describedby={errors.effectiveDate ? 'edit-effective-error' : undefined}
               value={draft.effectiveDate}
@@ -264,7 +278,7 @@ function PolicyEditForm({
             <input
               id="edit-expiration"
               type="date"
-              className={errors.expirationDate ? 'input-error' : ''}
+              className={inputClassName(errors.expirationDate, autoFilled.has('edit-expiration'))}
               aria-invalid={errors.expirationDate ? true : undefined}
               aria-describedby={errors.expirationDate ? 'edit-expiration-error' : undefined}
               value={draft.expirationDate}
@@ -287,7 +301,7 @@ function PolicyEditForm({
             <input
               id="edit-insured"
               type="text"
-              className={errors.insuredName ? 'input-error' : ''}
+              className={inputClassName(errors.insuredName, autoFilled.has('edit-insured'))}
               aria-invalid={errors.insuredName ? true : undefined}
               aria-describedby={errors.insuredName ? 'edit-insured-error' : undefined}
               value={draft.insuredName}
@@ -307,6 +321,7 @@ function PolicyEditForm({
             <input
               id="edit-additional"
               type="text"
+              className={inputClassName(undefined, autoFilled.has('edit-additional'))}
               value={draft.additionalInsured ?? ''}
               onChange={(event) => setDraft({ ...draft, additionalInsured: event.target.value })}
             />
@@ -318,10 +333,16 @@ function PolicyEditForm({
         draft={draft}
         originalBroker={policy.broker}
         errors={errors}
+        autoFilled={autoFilled}
         onChange={setDraft}
       />
 
-      <PaymentFields paymentText={paymentText} errors={errors} onChange={setPaymentText} />
+      <PaymentFields
+        paymentText={paymentText}
+        errors={errors}
+        autoFilled={autoFilled}
+        onChange={setPaymentText}
+      />
 
       {/* Auto has no fields here (only vehicles), so the section is skipped. */}
       {draft.coveredItem.length > 0 && (
@@ -335,6 +356,7 @@ function PolicyEditForm({
                 <input
                   id={`edit-covered-${index}`}
                   type="text"
+                  className={inputClassName(undefined, autoFilled.has(`edit-covered-${index}`))}
                   value={detail.value}
                   onChange={(event) => handleCoveredChange(index, event.target.value)}
                 />
@@ -351,6 +373,7 @@ function PolicyEditForm({
             vehicles={draft.vehicles ?? []}
             errors={errors.vehicles ?? {}}
             listError={errors.vehicleList}
+            autoFilled={autoFilled}
             onChange={(vehicles) => setDraft({ ...draft, vehicles })}
           />
         </section>
@@ -363,6 +386,7 @@ function PolicyEditForm({
             drivers={draft.drivers ?? []}
             errors={errors.drivers ?? {}}
             listError={errors.driverList}
+            autoFilled={autoFilled}
             onChange={(drivers) => setDraft({ ...draft, drivers })}
           />
         </section>

@@ -80,6 +80,18 @@
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
 }
 
+/* Filled in from a dec page (Add Policy auto-fill): a light blue background
+   so the user knows to check it. An error's red border still wins. */
+.edit-field input.input-autofilled,
+.edit-field select.input-autofilled {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.edit-field input.input-autofilled.input-error {
+  border-color: #dc2626;
+}
+
 .edit-error {
   margin: 0;
   font-size: 13px;

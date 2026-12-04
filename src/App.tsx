@@ -9,8 +9,14 @@ import PolicyDetailsPage from './pages/PolicyDetailsPage'
 import AddPolicyPage from './pages/AddPolicyPage'
 import type { NavItem } from './components/Sidebar'
 import ContactsDialog from './components/ContactsDialog'
-import type { DocumentCategory, PolicyDocument } from './types'
-import { deleteDocument, fetchDocuments, uploadDocument } from './lib/documentsApi'
+import type { DecPageUpload, DocumentCategory, PolicyDocument } from './types'
+import {
+  attachDecPage,
+  deleteDocument,
+  fetchDocuments,
+  removeStoredFiles,
+  uploadDocument,
+} from './lib/documentsApi'
 import type { Policy } from './types'
 import { createPolicy, deletePolicy, fetchPolicies, updatePolicy } from './lib/policiesApi'
 import type { Contact, ContactKind } from './types'
@@ -331,10 +337,28 @@ function App() {
   }
 
   // Saves a new policy (the database gives it its id), adds it to the list,
-  // then opens its details page.
-  async function handleCreatePolicy(newPolicy: Policy): Promise<void> {
+  // then opens its details page. decPage: a dec page uploaded on the Add Policy
+  // page (auto-fill), saved as the new policy's 'Policy Declaration' document.
+  async function handleCreatePolicy(newPolicy: Policy, decPage?: DecPageUpload): Promise<void> {
     const created = await createPolicy(newPolicy)
     setPolicies((current) => [...current, created])
+
+    if (decPage) {
+      try {
+        const doc = await attachDecPage(created.id, decPage)
+        setDocuments((current) => [...current, doc])
+      } catch {
+        // The policy IS saved, so we must not report a failed save (the user
+        // would click Create Policy again and get the policy twice). Remove
+        // the file and tell them they can upload it on the details page.
+        await removeStoredFiles([decPage.storagePath])
+        window.alert(
+          'Your policy was saved, but your dec page could not be attached to it. ' +
+            'You can upload it again in the Documents section of the policy.',
+        )
+      }
+    }
+
     setSelectedPolicyId(created.id)
     setCurrentPage('policy-details')
     window.scrollTo(0, 0)

@@ -10,12 +10,16 @@
 // after their own user id, and Row Level Security does the same for rows.
 // To open a file, we ask for a "signed" link that stops working after 60 seconds.
 //
+// A dec page uploaded on the Add Policy page for auto-fill is stored at
+// '<user id>/autofill/<random name>.<extension>' instead, because its policy
+// doesn't exist yet. It only gets a documents row when the policy is saved.
+//
 // Every function either returns the result or THROWS an Error whose message
 // is safe to show on screen.
 import { supabase } from './supabase'
 import { failure } from './apiErrors'
 import { MAX_FILE_SIZE, findAllowedType } from '../types'
-import type { DocumentCategory, PolicyDocument } from '../types'
+import type { DecPageUpload, DocumentCategory, PolicyDocument } from '../types'
 
 const BUCKET = 'policy-documents'
 
@@ -104,6 +108,59 @@ export async function uploadDocument(
     await supabase.storage.from(BUCKET).remove([storagePath])
     throw failure("Couldn't save the document", error)
   }
+  return rowToDocument(data as DocumentRow)
+}
+
+// The file types auto-fill can read (DOCX can't be read by the AI).
+export const DEC_PAGE_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg']
+
+// UPLOAD FOR AUTO-FILL: stores a dec page before its policy exists.
+// Only the file is stored; no documents row yet (see attachDecPage).
+export async function uploadDecPage(file: File): Promise<DecPageUpload> {
+  const allowed = findAllowedType(file.name)
+  if (!allowed || !DEC_PAGE_EXTENSIONS.includes(allowed.extension)) {
+    throw new Error('Auto-fill can read PDF, PNG and JPG files only.')
+  }
+  if (file.size > MAX_FILE_SIZE) throw new Error('Files must be 10 MB or smaller.')
+
+  const { data: sessionData } = await supabase.auth.getSession()
+  const userId = sessionData.session?.user.id
+  if (!userId) throw new Error('You are logged out. Please log in again.')
+
+  const storagePath = `${userId}/autofill/${crypto.randomUUID()}.${allowed.extension}`
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(storagePath, file, { contentType: allowed.mimeType, upsert: false })
+  if (error) throw failure("Couldn't upload the file", error)
+
+  return {
+    storagePath,
+    fileName: file.name,
+    fileType: allowed.mimeType,
+    fileSize: file.size,
+    summary: '',
+    extractionDone: false,
+  }
+}
+
+// ATTACH: after the new policy is saved, links the uploaded dec page to it
+// as a 'Policy Declaration' document, with what the AI read.
+export async function attachDecPage(policyId: number, upload: DecPageUpload): Promise<PolicyDocument> {
+  const { data, error } = await supabase
+    .from('documents')
+    .insert({
+      policy_id: policyId,
+      file_name: upload.fileName,
+      file_type: upload.fileType,
+      file_size: upload.fileSize,
+      category: 'Policy Declaration',
+      storage_path: upload.storagePath,
+      extracted_summary: upload.summary === '' ? null : upload.summary,
+      extraction_status: upload.extractionDone ? 'done' : 'failed',
+    })
+    .select(COLUMNS)
+    .single()
+  if (error) throw failure("Couldn't attach your dec page to the policy", error)
   return rowToDocument(data as DocumentRow)
 }
 

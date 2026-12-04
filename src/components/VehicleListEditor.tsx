@@ -1,5 +1,6 @@
 import type { Vehicle } from '../types'
 import { createBlankVehicle } from '../types'
+import { inputClassName } from './policyFormValidation'
 import './ListEditor.css'
 
 // The editable text fields of a vehicle (everything except id).
@@ -19,6 +20,8 @@ type VehicleListEditorProps = {
   errors: Record<number, VehicleErrors>
   // Error about the list as a whole, e.g. "Add at least one vehicle."
   listError?: string
+  // Ids of the inputs filled in from a dec page (shown highlighted).
+  autoFilled: ReadonlySet<string>
   // This component has no state of its own. It hands every change back to
   // the form, which keeps the draft policy.
   onChange: (vehicles: Vehicle[]) => void
@@ -32,7 +35,13 @@ const VEHICLE_FIELDS: { key: VehicleField; label: string }[] = [
   { key: 'vin', label: 'VIN' },
 ]
 
-function VehicleListEditor({ vehicles, errors, listError, onChange }: VehicleListEditorProps) {
+function VehicleListEditor({
+  vehicles,
+  errors,
+  listError,
+  autoFilled,
+  onChange,
+}: VehicleListEditorProps) {
   // Each function below builds a NEW list and never changes the old one.
   // That keeps the original policy untouched, so the form's Cancel works.
 
@@ -89,7 +98,7 @@ function VehicleListEditor({ vehicles, errors, listError, onChange }: VehicleLis
                     <input
                       id={inputId}
                       type="text"
-                      className={error ? 'input-error' : ''}
+                      className={inputClassName(error, autoFilled.has(inputId))}
                       aria-invalid={error ? true : undefined}
                       aria-describedby={error ? inputId + '-error' : undefined}
                       value={vehicle[field.key]}
