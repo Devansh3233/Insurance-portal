@@ -5,6 +5,7 @@ import Sidebar from '../components/Sidebar'
 import type { NavItem } from '../components/Sidebar'
 import PolicyCard from '../components/PolicyCard'
 import { PolicyStatusChart, PolicyTypeChart } from '../components/DashboardCharts'
+import PolicyAssistant from '../components/PolicyAssistant'
 import './DashboardPage.css'
 
 type DashboardPageProps = {
@@ -130,6 +131,12 @@ function DashboardPage({ userName, policies, onNavigate, onLogOutClick }: Dashbo
           </>
         )}
       </main>
+
+      {/* Floating "Ask about my policies" button and chat panel. */}
+      <PolicyAssistant
+        hasPolicies={policies.length > 0}
+        onAddPolicy={() => onNavigate('add-policy')}
+      />
     </div>
   )
 }

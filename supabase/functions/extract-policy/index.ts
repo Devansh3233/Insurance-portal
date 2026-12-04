@@ -12,11 +12,11 @@
 //     (Supabase also checks the login token before this code even runs).
 //   - The file is downloaded with ctx.supabase, which acts AS THE USER, so the
 //     storage rules (supabase/storage.sql) only let them read their own files.
-//   - The AI key stays on the server (see ai.ts).
+//   - The AI key stays on the server (see ../_shared/ai.ts).
 //   - Nothing is saved here. The browser saves the policy only when the user
 //     clicks Create Policy.
 import { withSupabase } from 'npm:@supabase/server@1'
-import { AiError, askAiToReadDocument } from './ai.ts'
+import { AiError, askAiToReadDocument } from '../_shared/ai.ts'
 import { EXTRACTION_SCHEMA, INSTRUCTIONS } from './prompt.ts'
 import { NotADecPageError, validateExtraction } from './validate.ts'
 
