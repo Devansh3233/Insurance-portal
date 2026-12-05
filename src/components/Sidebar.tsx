@@ -1,5 +1,16 @@
-import { PRODUCT_INITIALS, PRODUCT_NAME } from '../brand'
+import { PRODUCT_NAME } from '../brand'
 import { useState } from 'react'
+import type { ComponentType } from 'react'
+import {
+  ChevronDownIcon,
+  ContactsIcon,
+  DashboardIcon,
+  FolderIcon,
+  LogOutIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  UserIcon,
+} from './marketing/Icons'
 import './Sidebar.css'
 
 // Everything the sidebar can report to App when clicked.
@@ -19,11 +30,13 @@ type SidebarProps = {
   onLogOutClick: () => void
 }
 
+type IconComponent = ComponentType<{ size?: number }>
+
 // Main navigation links, in display order.
-const mainLinks: { id: NavItem; label: string }[] = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'policies', label: 'My Policies' },
-  { id: 'add-policy', label: 'Add Policy' },
+const mainLinks: { id: NavItem; label: string; Icon: IconComponent }[] = [
+  { id: 'dashboard', label: 'Dashboard', Icon: DashboardIcon },
+  { id: 'policies', label: 'My Policies', Icon: FolderIcon },
+  { id: 'add-policy', label: 'Add Policy', Icon: PlusIcon },
 ]
 
 function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
@@ -37,24 +50,31 @@ function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-brand">
-        <div className="sidebar-logo" aria-hidden="true">
-          {PRODUCT_INITIALS}
-        </div>
+      {/* Same shield logo as the landing page. Clicking it goes to the Dashboard. */}
+      <button
+        type="button"
+        className="sidebar-brand"
+        onClick={() => onNavigate('dashboard')}
+        aria-label={`${PRODUCT_NAME}: go to Dashboard`}
+      >
+        <span className="sidebar-logo" aria-hidden="true">
+          <ShieldCheckIcon size={20} />
+        </span>
         <span className="sidebar-brand-name">{PRODUCT_NAME}</span>
-      </div>
+      </button>
 
       <nav className="sidebar-nav" aria-label="Main">
-        {mainLinks.map((link) => (
+        {mainLinks.map(({ id, label, Icon }) => (
           <button
-            key={link.id}
+            key={id}
             type="button"
-            className={linkClassName(link.id)}
+            className={linkClassName(id)}
             // aria-current tells screen readers which section is open.
-            aria-current={link.id === activeItem ? 'page' : undefined}
-            onClick={() => onNavigate(link.id)}
+            aria-current={id === activeItem ? 'page' : undefined}
+            onClick={() => onNavigate(id)}
           >
-            {link.label}
+            <Icon size={20} />
+            <span>{label}</span>
           </button>
         ))}
 
@@ -67,9 +87,10 @@ function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
             aria-controls="sidebar-contacts"
             onClick={() => setContactsOpen(!contactsOpen)}
           >
-            Contacts
-            <span className="sidebar-chevron" aria-hidden="true">
-              {contactsOpen ? '▴' : '▾'}
+            <ContactsIcon size={20} />
+            <span>Contacts</span>
+            <span className={contactsOpen ? 'sidebar-chevron open' : 'sidebar-chevron'}>
+              <ChevronDownIcon size={16} />
             </span>
           </button>
 
@@ -101,12 +122,14 @@ function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
           aria-current={activeItem === 'profile' ? 'page' : undefined}
           onClick={() => onNavigate('profile')}
         >
-          Profile / Settings
+          <UserIcon size={20} />
+          <span>Profile / Settings</span>
         </button>
 
         {/* Ends the Supabase session (see handleLogOutClick in App). */}
         <button type="button" className="sidebar-link" onClick={onLogOutClick}>
-          Log out
+          <LogOutIcon size={20} />
+          <span>Log out</span>
         </button>
       </div>
     </aside>

@@ -1,9 +1,24 @@
 import type { AuthError } from '@supabase/supabase-js'
 
+export const SAME_PASSWORD_MESSAGE =
+  'Your new password must be different from your current password.'
+
+// Supabase refuses a new password that is the same as the current one, with
+// the code 'same_password'. (Older servers only say it in the message, so we
+// check that too.)
+export function isSamePasswordError(error: AuthError): boolean {
+  return (
+    error.code === 'same_password' ||
+    /should be different from the old password/i.test(error.message)
+  )
+}
+
 // Supabase's error messages are written for developers ("Invalid login
 // credentials"). This turns the common ones into plain sentences for the user.
 // Each error has a `code` that tells us exactly what went wrong.
 export function friendlyAuthError(error: AuthError): string {
+  if (isSamePasswordError(error)) return SAME_PASSWORD_MESSAGE
+
   switch (error.code) {
     case 'invalid_credentials':
       return 'Wrong email or password. Please try again.'
@@ -13,7 +28,7 @@ export function friendlyAuthError(error: AuthError): string {
     case 'email_exists':
       return 'An account with this email already exists. Try logging in instead.'
     case 'weak_password':
-      return 'That password is too weak. Use at least 8 characters with a mix of letters and numbers.'
+      return 'That password is too weak. Use at least 8 characters, with at least one letter and one number.'
     case 'email_address_invalid':
       return 'Enter a valid email address.'
     case 'over_email_send_rate_limit':
@@ -21,8 +36,6 @@ export function friendlyAuthError(error: AuthError): string {
       return 'Too many attempts. Please wait a few minutes and try again.'
     case 'signup_disabled':
       return 'New sign-ups are turned off right now.'
-    case 'same_password':
-      return 'Your new password must be different from your old one.'
     case 'session_expired':
     case 'session_not_found':
       return 'This reset link has expired. Please ask for a new one.'

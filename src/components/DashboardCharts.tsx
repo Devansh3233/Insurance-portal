@@ -2,14 +2,14 @@ import type { Policy, PolicyStatus, PolicyType } from '../types'
 import { countByStatus } from '../types'
 import './DashboardCharts.css'
 
-// One colour per policy type, kept within the navy/blue/teal/slate family.
+// One colour per policy type, from the brand's navy/blue/teal/slate family.
 // Record<PolicyType, string> forces us to give every type a colour.
 const TYPE_COLORS: Record<PolicyType, string> = {
   Auto: '#1e3a8a',
-  Home: '#2563eb',
-  'Truck / Commercial Auto': '#60a5fa',
-  Business: '#0f766e',
-  Life: '#14b8a6',
+  Home: '#3b82f6',
+  'Truck / Commercial Auto': '#0f766e',
+  Business: '#2dd4bf',
+  Life: '#93c5fd',
   Health: '#64748b',
   Other: '#cbd5e1',
 }
@@ -59,12 +59,15 @@ export function PolicyTypeChart({
 
   return (
     <section className="chart-card">
-      <h2 className="chart-title">Policies by type</h2>
+      <div className="chart-header">
+        <h2 className="chart-title">Policies by type</h2>
+        <p className="chart-hint">Click a type to filter your policies.</p>
+      </div>
 
       <div className="donut-layout">
         <svg className="donut" viewBox="0 0 42 42" role="img" aria-label={chartLabel}>
           {/* Grey background ring */}
-          <circle cx="21" cy="21" r={DONUT_RADIUS} fill="none" stroke="#f1f5f9" strokeWidth="6" />
+          <circle cx="21" cy="21" r={DONUT_RADIUS} fill="none" stroke="#f1f5f9" strokeWidth="5" />
 
           {/* Each slice is the same circle, but only part of its outline is drawn:
               strokeDasharray = "drawn length, gap length"
@@ -78,7 +81,7 @@ export function PolicyTypeChart({
               r={DONUT_RADIUS}
               fill="none"
               stroke={TYPE_COLORS[slice.type]}
-              strokeWidth="6"
+              strokeWidth="5"
               strokeDasharray={`${slice.percent} ${100 - slice.percent}`}
               strokeDashoffset={25 - slice.start}
               // Fade the other slices while one type is selected.
@@ -141,7 +144,10 @@ export function PolicyStatusChart({ policies }: PolicyStatusChartProps) {
 
   return (
     <section className="chart-card">
-      <h2 className="chart-title">Policy status</h2>
+      <div className="chart-header">
+        <h2 className="chart-title">Policy status</h2>
+        <p className="chart-hint">How many policies are in each stage.</p>
+      </div>
 
       <ul className="status-bars">
         {STATUSES.map(({ status, className }) => {
@@ -152,8 +158,14 @@ export function PolicyStatusChart({ policies }: PolicyStatusChartProps) {
           return (
             <li key={status} className="status-row">
               <div className="status-row-label">
-                <span>{status}</span>
-                <span className="status-row-count">{count}</span>
+                <span className="status-row-name">
+                  <span className={'status-dot ' + className} aria-hidden="true" />
+                  {status}
+                </span>
+                <span className="status-row-count">
+                  {count}
+                  <span className="status-row-percent"> · {Math.round(percent)}%</span>
+                </span>
               </div>
               {/* The bar is purely visual; the number above carries the meaning. */}
               <div className="bar-track" aria-hidden="true">

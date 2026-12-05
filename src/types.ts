@@ -290,7 +290,7 @@ export function createBlankPolicy(): Policy {
 }
 
 // A policy counts as "Expiring Soon" when it ends within this many days.
-const EXPIRING_SOON_DAYS = 30
+export const EXPIRING_SOON_DAYS = 30
 
 // Turns 'YYYY-MM-DD' into a Date at local midnight.
 // (new Date('2026-11-01') would use UTC midnight, which can show
@@ -338,12 +338,7 @@ export function describePaymentMethod(payment: Payment): string {
 // The status is calculated from the expiration date instead of being stored,
 // so it is always up to date: a policy changes status by itself as time passes.
 export function getPolicyStatus(policy: Policy): PolicyStatus {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const expiration = parseDate(policy.expirationDate)
-  const msPerDay = 24 * 60 * 60 * 1000
-  const daysLeft = Math.round((expiration.getTime() - today.getTime()) / msPerDay)
+  const daysLeft = daysUntil(policy.expirationDate)
 
   if (daysLeft < 0) {
     return 'Expired'
@@ -352,6 +347,26 @@ export function getPolicyStatus(policy: Policy): PolicyStatus {
     return 'Expiring Soon'
   }
   return 'Active'
+}
+
+// Whole days from today until a 'YYYY-MM-DD' date: 0 = today, 1 = tomorrow,
+// -3 = three days ago. Used for the status badges and the Dashboard's
+// "Upcoming renewals" list, so both always agree.
+export function daysUntil(dateText: string): number {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const msPerDay = 24 * 60 * 60 * 1000
+  // Math.round handles the 23- or 25-hour days when clocks change.
+  return Math.round((parseDate(dateText).getTime() - today.getTime()) / msPerDay)
+}
+
+// Days from daysUntil() as words: 'Today', 'Tomorrow', 'In 12 days',
+// 'Yesterday', '3 days ago'.
+export function describeDaysLeft(days: number): string {
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  if (days === -1) return 'Yesterday'
+  return days > 0 ? `In ${days} days` : `${-days} days ago`
 }
 
 export type RenewalStatus = 'Upcoming' | 'Renewed' | 'Expired'

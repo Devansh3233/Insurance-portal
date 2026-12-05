@@ -1,11 +1,7 @@
 import type { Policy } from '../types'
-import {
-  describePaymentMethod,
-  formatDate,
-  formatMoney,
-  getPolicyStatus,
-} from '../types'
+import { daysUntil, describeDaysLeft, formatDate, formatMoney, getPolicyStatus } from '../types'
 import StatusBadge from './StatusBadge'
+import PolicyTypeIcon from './PolicyTypeIcon'
 import './PolicyCard.css'
 
 type PolicyCardProps = {
@@ -17,45 +13,41 @@ type PolicyCardProps = {
 
 function PolicyCard({ policy, onSelect }: PolicyCardProps) {
   const cardClassName = onSelect ? 'policy-card selectable' : 'policy-card'
+  const daysLeft = daysUntil(policy.expirationDate)
 
   return (
     <article className={cardClassName}>
       <div className="policy-card-top">
-        <span className="policy-card-type">{policy.type}</span>
+        <PolicyTypeIcon type={policy.type} />
         <StatusBadge status={getPolicyStatus(policy)} />
       </div>
 
+      <span className="policy-card-type">{policy.type}</span>
       <h3 className="policy-card-company">{policy.company}</h3>
+
+      <p className="policy-card-number">Policy #{policy.policyNumber}</p>
 
       {/* <dl> is a "description list": good HTML for label/value pairs. */}
       <dl className="policy-card-details">
         <div>
-          <dt>Policy number</dt>
-          <dd>{policy.policyNumber}</dd>
-        </div>
-        <div>
-          <dt>Effective</dt>
-          <dd>{formatDate(policy.effectiveDate)}</dd>
-        </div>
-        <div>
           <dt>Expires</dt>
-          <dd>{formatDate(policy.expirationDate)}</dd>
+          <dd>
+            {formatDate(policy.expirationDate)}
+            <span className="policy-card-subvalue">{describeDaysLeft(daysLeft)}</span>
+          </dd>
         </div>
-        {/* What the policy costs and which payment method it's on. */}
-        {policy.payment && (
-          <>
-            <div>
-              <dt>Premium</dt>
-              <dd>{formatMoney(policy.payment.premium)}</dd>
-            </div>
-            <div>
-              <dt>Payment</dt>
-              <dd>
-                {describePaymentMethod(policy.payment)} · {policy.payment.frequency}
-              </dd>
-            </div>
-          </>
-        )}
+        <div>
+          <dt>Premium</dt>
+          {/* What the policy costs and how often it's paid. */}
+          {policy.payment ? (
+            <dd>
+              {formatMoney(policy.payment.premium)}
+              <span className="policy-card-subvalue">{policy.payment.frequency}</span>
+            </dd>
+          ) : (
+            <dd className="policy-card-missing">Not added</dd>
+          )}
+        </div>
       </dl>
 
       {/* Only shown when the card is selectable. CSS stretches this button's
@@ -68,7 +60,7 @@ function PolicyCard({ policy, onSelect }: PolicyCardProps) {
           onClick={onSelect}
           aria-label={`View details for ${policy.company} ${policy.policyNumber}`}
         >
-          View details
+          View details →
         </button>
       )}
     </article>

@@ -1,16 +1,27 @@
-/* White card that holds one chart */
+/* White card that holds one chart (same card style as the landing page) */
 .chart-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 20px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+  padding: 22px;
+}
+
+.chart-header {
+  margin-bottom: 20px;
 }
 
 .chart-title {
-  margin: 0 0 20px;
+  margin: 0;
   font-size: 16px;
-  font-weight: 600;
-  color: #0f172a;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.chart-hint {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--app-muted);
 }
 
 /* ---------- Donut chart ---------- */
@@ -22,22 +33,22 @@
 }
 
 .donut {
-  width: 160px;
-  height: 160px;
+  width: 150px;
+  height: 150px;
   flex-shrink: 0;
 }
 
 /* Numbers in the middle of the donut (sizes are in SVG viewBox units) */
 .donut-total {
   font-size: 8px;
-  font-weight: 700;
-  fill: #0f172a;
+  font-weight: 800;
+  fill: var(--app-ink);
   text-anchor: middle;
 }
 
 .donut-caption {
   font-size: 3px;
-  fill: #64748b;
+  fill: var(--app-muted);
   text-anchor: middle;
 }
 
@@ -57,14 +68,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px;
+  padding: 7px 10px;
   font-size: 14px;
-  color: #334155;
+  color: var(--app-text);
   text-align: left;
   background: none;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
+  transition: background-color 0.15s;
 }
 
 .legend-button:hover {
@@ -77,9 +89,9 @@
 }
 
 .legend-button.selected {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e3a8a;
+  background: #eef3fc;
+  border-color: #c7d6ee;
+  color: var(--app-navy);
   font-weight: 600;
 }
 
@@ -87,7 +99,7 @@
   width: 10px;
   height: 10px;
   flex-shrink: 0;
-  border-radius: 2px;
+  border-radius: 50%;
 }
 
 .legend-label {
@@ -95,8 +107,8 @@
 }
 
 .legend-count {
-  font-weight: 600;
-  color: #0f172a;
+  font-weight: 700;
+  color: var(--app-ink);
 }
 
 /* ---------- Status bars ---------- */
@@ -113,26 +125,44 @@
 .status-row-label {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 14px;
-  color: #334155;
+  color: var(--app-text);
+}
+
+.status-row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .status-row-count {
-  font-weight: 600;
-  color: #0f172a;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.status-row-percent {
+  font-weight: 500;
+  color: var(--app-muted);
 }
 
 .bar-track {
   height: 10px;
   background: #f1f5f9;
-  border-radius: 5px;
+  border-radius: 999px;
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
-  border-radius: 5px;
+  border-radius: 999px;
+  transition: width 0.4s ease;
 }
 
 .bar-active {

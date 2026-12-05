@@ -1,9 +1,11 @@
+import { PRODUCT_INITIALS } from '../brand'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import { friendlyAuthError } from '../lib/authErrors'
-import { checkNewPassword } from '../lib/accountRules'
+import { friendlyAuthError, isSamePasswordError, SAME_PASSWORD_MESSAGE } from '../lib/authErrors'
+import { PASSWORD_RULES_TEXT, checkNewPassword } from '../lib/accountRules'
 import type { NewPasswordErrors } from '../lib/accountRules'
+import PasswordInput from '../components/PasswordInput'
 import './LoginPage.css'
 import './SignupPage.css'
 
@@ -39,7 +41,13 @@ function ResetPasswordPage({ hasSession, onDone, onRequestNewLink }: ResetPasswo
     setSaving(false)
 
     if (error) {
-      setFormError(friendlyAuthError(error))
+      // Same as the current password: Supabase refuses it. Show the message
+      // under the New password box, where the problem is.
+      if (isSamePasswordError(error)) {
+        setErrors({ password: SAME_PASSWORD_MESSAGE })
+      } else {
+        setFormError(friendlyAuthError(error))
+      }
       return
     }
     onDone()
@@ -71,7 +79,7 @@ function ResetPasswordPage({ hasSession, onDone, onRequestNewLink }: ResetPasswo
       <div className="login-card">
         <header className="login-header">
           <div className="login-logo" aria-hidden="true">
-            IP
+            {PRODUCT_INITIALS}
           </div>
           <h1 className="login-brand">Set a new password</h1>
           <p className="login-subtitle">Choose a new password for your account.</p>
@@ -86,17 +94,21 @@ function ResetPasswordPage({ hasSession, onDone, onRequestNewLink }: ResetPasswo
 
           <div className="form-field">
             <label htmlFor="new-password">New password</label>
-            <input
+            <PasswordInput
               id="new-password"
-              type="password"
-              placeholder="At least 8 characters"
+              placeholder="Create a new password"
               autoComplete="new-password"
               className={errors.password ? 'input-error' : ''}
               aria-invalid={errors.password ? true : undefined}
-              aria-describedby={errors.password ? 'new-password-error' : undefined}
+              aria-describedby={
+                errors.password ? 'new-password-rules new-password-error' : 'new-password-rules'
+              }
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
+            <p id="new-password-rules" className="field-hint">
+              {PASSWORD_RULES_TEXT} It must be different from your current password.
+            </p>
             {errors.password && (
               <p id="new-password-error" className="field-error">
                 {errors.password}
@@ -106,9 +118,8 @@ function ResetPasswordPage({ hasSession, onDone, onRequestNewLink }: ResetPasswo
 
           <div className="form-field">
             <label htmlFor="confirm-new-password">Confirm new password</label>
-            <input
+            <PasswordInput
               id="confirm-new-password"
-              type="password"
               placeholder="Re-enter your new password"
               autoComplete="new-password"
               className={errors.confirmPassword ? 'input-error' : ''}

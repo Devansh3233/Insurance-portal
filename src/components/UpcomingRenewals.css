@@ -1,0 +1,146 @@
+/* "Upcoming renewals" panel on the Dashboard. Title styles (chart-title,
+   chart-hint) come from DashboardCharts.css so all panels match. */
+.renewals-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+  padding: 22px;
+}
+
+.renewals-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.renewals-view-all {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-navy);
+  background: #ffffff;
+  border: 1px solid #c7d2e5;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.renewals-view-all:hover {
+  background: #eef3fc;
+}
+
+.renewals-view-all:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.4);
+  outline-offset: 2px;
+}
+
+.renewals-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+/* One policy: icon, company + details, days-left pill */
+.renewal-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #f1f5f9;
+}
+
+.renewal-row:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.renewal-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.renewal-company {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--app-ink);
+  overflow-wrap: anywhere;
+}
+
+.renewal-meta {
+  font-size: 13px;
+  color: var(--app-muted);
+}
+
+/* Days-left pill. The text says the number; the color shows how soon. */
+.renewal-days {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.renewal-days.urgent {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.renewal-days.soon {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.renewal-days.later {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.renewals-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 12px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.renewals-empty p {
+  margin: 0;
+  max-width: 320px;
+  font-size: 14px;
+  color: var(--app-muted);
+}
+
+.renewals-more {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--app-muted);
+}
+
+/* Small phones: the pill drops under the text so names have room */
+@media (max-width: 420px) {
+  .renewal-row {
+    flex-wrap: wrap;
+  }
+
+  .renewal-text {
+    flex-basis: calc(100% - 52px);
+  }
+
+  .renewal-days {
+    margin-left: 52px;
+  }
+}

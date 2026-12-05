@@ -5,38 +5,45 @@
   height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 24px 16px;
+  gap: 28px;
+  padding: 22px 14px;
   background: #ffffff;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--app-line);
 }
 
+/* Logo + product name (a button: clicking it opens the Dashboard) */
 .sidebar-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 8px;
+  padding: 4px 8px;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
 }
 
-/* Same navy "IP" badge as the Login page, just smaller */
+/* Same navy shield badge as the landing page header */
 .sidebar-logo {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  border-radius: 8px;
-  background: #1e3a8a;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #ffffff;
+  background: linear-gradient(140deg, var(--app-navy), #2b4fb8);
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(30, 58, 138, 0.3);
 }
 
 .sidebar-brand-name {
   font-size: 16px;
-  font-weight: 600;
-  color: #0f172a;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--app-ink);
 }
 
 .sidebar-nav,
@@ -50,11 +57,16 @@
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 16px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--app-line);
 }
 
+/* One link: icon, then text */
 .sidebar-link {
+  position: relative;
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 10px 12px;
   font-size: 14px;
   font-weight: 500;
@@ -62,42 +74,69 @@
   color: #475569;
   background: none;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.sidebar-link svg {
+  flex-shrink: 0;
+  color: #94a3b8;
+  transition: color 0.15s;
 }
 
 .sidebar-link:hover {
   background: #f1f5f9;
-  color: #0f172a;
+  color: var(--app-ink);
 }
 
+.sidebar-link:hover svg {
+  color: var(--app-navy);
+}
+
+.sidebar-brand:focus-visible,
 .sidebar-link:focus-visible {
   outline: 3px solid rgba(29, 78, 216, 0.4);
   outline-offset: 1px;
 }
 
-/* The section the user is currently on */
+/* The section the user is currently on: tinted background, navy text and
+   icon, and a short navy bar on the left edge. */
 .sidebar-link.active {
-  background: #eff6ff;
-  color: #1e3a8a;
+  background: #eef3fc;
+  color: var(--app-navy);
   font-weight: 600;
+}
+
+.sidebar-link.active svg {
+  color: var(--app-navy);
+}
+
+.sidebar-link.active::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  background: var(--app-navy);
+  border-radius: 0 4px 4px 0;
 }
 
 /* ---------- Contacts dropdown ---------- */
 
-/* "Contacts" with the ▾ arrow pushed to the right */
-.sidebar-group-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
+/* The arrow sits at the far right and turns over when the list is open */
 .sidebar-chevron {
-  font-size: 12px;
-  color: #94a3b8;
+  display: flex;
+  margin-left: auto;
+  transition: transform 0.2s;
 }
 
-/* Brokers / Carriers, indented under Contacts */
+.sidebar-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* Brokers / Carriers, indented under Contacts (lined up with the text) */
 .sidebar-sublinks {
   display: flex;
   flex-direction: column;
@@ -106,7 +145,7 @@
 }
 
 .sidebar-sublink {
-  padding-left: 24px;
+  padding-left: 44px;
   font-weight: 400;
 }
 
@@ -115,10 +154,14 @@
   .sidebar {
     position: static;
     height: auto;
-    gap: 12px;
+    gap: 10px;
     padding: 12px 16px;
     border-right: none;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--app-line);
+  }
+
+  .sidebar-brand {
+    padding: 2px 0;
   }
 
   /* Put all the links in one row that wraps if it runs out of room */
@@ -135,7 +178,13 @@
 
   .sidebar-link {
     width: auto;
+    gap: 8px;
     padding: 8px 10px;
+  }
+
+  /* No side bar marker in the top bar layout; the tint shows the active link */
+  .sidebar-link.active::before {
+    display: none;
   }
 
   /* Contacts sits in the row like the other links; its two options
@@ -144,10 +193,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-  }
-
-  .sidebar-group-toggle {
-    gap: 6px;
   }
 
   .sidebar-sublinks {
