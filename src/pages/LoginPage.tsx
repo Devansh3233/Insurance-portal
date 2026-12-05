@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { friendlyAuthError } from '../lib/authErrors'
+import PasswordInput from '../components/PasswordInput'
 import './LoginPage.css'
 
 type LoginPageProps = {
@@ -95,9 +96,8 @@ function LoginPage({ onSignUpClick, onForgotPasswordClick, onLogin, onHomeClick 
                 Forgot password?
               </a>
             </div>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               placeholder="Enter your password"
               autoComplete="current-password"
               required

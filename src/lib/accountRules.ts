@@ -35,14 +35,32 @@ export type NewPasswordErrors = {
   confirmPassword?: string
 }
 
-// The password rules for a new password (Signup and "Set a new password").
+// The password rules, in one place so every page agrees:
+// at least 8 characters, with at least one letter and one number.
+// Supabase checks the same rules on its side (Authentication > Sign In /
+// Providers > Email), so they can't be skipped by going around the app.
+export const PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_RULES_TEXT = 'At least 8 characters, with a letter and a number.'
+
+// Returns an error message, or undefined if the password follows the rules.
+export function checkPasswordRules(password: string): string | undefined {
+  if (password === '') return 'Password is required.'
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+  }
+  // [a-z] with the "i" flag = any letter, upper or lower case. \d = any digit.
+  if (!/[a-z]/i.test(password) || !/\d/.test(password)) {
+    return 'Password must include at least one letter and one number.'
+  }
+  return undefined
+}
+
+// The checks for a new password plus its "Confirm" box (Signup and
+// "Set a new password").
 export function checkNewPassword(password: string, confirmPassword: string): NewPasswordErrors {
   const errors: NewPasswordErrors = {}
-  if (password === '') {
-    errors.password = 'Password is required.'
-  } else if (password.length < 8) {
-    errors.password = 'Password must be at least 8 characters.'
-  }
+  const passwordError = checkPasswordRules(password)
+  if (passwordError) errors.password = passwordError
 
   if (confirmPassword === '') {
     errors.confirmPassword = 'Please confirm your password.'

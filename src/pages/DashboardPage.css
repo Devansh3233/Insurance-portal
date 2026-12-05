@@ -1,16 +1,20 @@
+/* Layout and header styles for the logged-in pages, plus the Dashboard's own
+   sections. (My Policies, Add Policy, Policy Details and Profile reuse the
+   layout, header, section-title and policy-grid classes from here.) */
+
 /* Sidebar on the left, page content on the right */
 .dashboard-layout {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .dashboard-main {
   width: 100%;
   max-width: 1200px;
-  padding: 32px;
+  padding: 32px 40px;
   /* Room for the floating "Ask about my policies" button. */
-  padding-bottom: 96px;
+  padding-bottom: 104px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -21,38 +25,55 @@
 .dashboard-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
 }
 
+/* Small teal line above the greeting, like the landing page's labels */
+.dashboard-date {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-teal);
+}
+
 .dashboard-title {
   margin: 0;
-  font-size: 26px;
-  font-weight: 600;
-  color: #0f172a;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--app-ink);
 }
 
 .dashboard-subtitle {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: 15px;
-  color: #64748b;
+  color: var(--app-muted);
 }
 
-/* Same look as the Login button */
+/* Teal button, same as "Get started" on the landing page */
 .dashboard-add-button {
-  padding: 10px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
   font-size: 15px;
   font-weight: 600;
   color: #ffffff;
-  background: #1e3a8a;
+  background: var(--app-teal);
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.25);
   cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s;
 }
 
 .dashboard-add-button:hover {
-  background: #1e40af;
+  background: var(--app-teal-hover);
+  transform: translateY(-1px);
 }
 
 .dashboard-add-button:focus-visible,
@@ -69,50 +90,106 @@
   gap: 16px;
 }
 
-/* The coloured left border shows which status the card is about */
+/* Each card has its own color: a thin bar along the top and a tinted icon.
+   --accent and --accent-soft are set by the accent-... classes below. */
 .summary-card {
+  position: relative;
+  overflow: hidden;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-left-width: 4px;
-  border-radius: 10px;
-  padding: 16px 20px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+  padding: 18px 20px;
+}
+
+.summary-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--accent);
 }
 
 .accent-total {
-  border-left-color: #1e3a8a;
+  --accent: #1e3a8a;
+  --accent-soft: #eef3fc;
 }
 
 .accent-active {
-  border-left-color: #16a34a;
+  --accent: #15803d;
+  --accent-soft: #dcfce7;
 }
 
 .accent-expiring-soon {
-  border-left-color: #d97706;
+  --accent: #b45309;
+  --accent-soft: #fef3c7;
 }
 
 .accent-expired {
-  border-left-color: #dc2626;
+  --accent: #b91c1c;
+  --accent-soft: #fee2e2;
+}
+
+.summary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }
 
 .summary-label {
   margin: 0;
   font-size: 14px;
-  color: #64748b;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.summary-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 10px;
 }
 
 .summary-value {
-  margin: 4px 0 0;
-  font-size: 28px;
-  font-weight: 700;
-  color: #0f172a;
+  margin: 6px 0 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--app-ink);
 }
 
-/* ---------- Charts ---------- */
+.summary-caption {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--app-muted);
+}
 
-.chart-grid {
+/* ---------- Renewals + charts ---------- */
+
+/* Desktop: renewals on the left (as tall as both charts), charts stacked
+   on the right. */
+.dashboard-panels {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 16px;
+}
+
+.dashboard-panel-renewals {
+  grid-row: span 2;
+  display: flex;
+}
+
+.dashboard-panel-renewals > * {
+  flex: 1;
 }
 
 /* ---------- Your Policies ---------- */
@@ -128,72 +205,129 @@
 .section-title {
   margin: 0;
   font-size: 18px;
-  font-weight: 600;
-  color: #0f172a;
+  font-weight: 700;
+  color: var(--app-ink);
 }
 
 .policies-filter-note {
   font-weight: 500;
-  color: #64748b;
+  color: var(--app-muted);
 }
 
 .show-all-button {
   padding: 6px 12px;
   font-size: 14px;
-  font-weight: 500;
-  color: #1d4ed8;
+  font-weight: 600;
+  color: var(--app-navy);
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #c7d2e5;
   border-radius: 8px;
   cursor: pointer;
 }
 
 .show-all-button:hover {
-  background: #f8fafc;
+  background: #eef3fc;
 }
 
-/* As many 280px-wide columns as fit; min() stops overflow on very narrow phones */
+/* As many 300px-wide columns as fit; min() stops overflow on very narrow phones */
 .policy-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 16px;
 }
 
 /* ---------- Empty state ---------- */
 
+/* Used by the Dashboard (new users) and by Policy Details ("not found"). */
 .dashboard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: 48px 24px;
   text-align: center;
   background: #ffffff;
-  border: 1px dashed #cbd5e1;
-  border-radius: 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
 }
 
 .dashboard-empty h2 {
   margin: 0;
-  font-size: 18px;
-  color: #0f172a;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--app-ink);
 }
 
 .dashboard-empty p {
   margin: 8px 0 0;
-  color: #64748b;
+  max-width: 480px;
+  color: var(--app-muted);
+}
+
+.dashboard-empty .dashboard-add-button {
+  margin-top: 24px;
+}
+
+.dashboard-empty-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-teal);
+  background: #f0fdfa;
+  border-radius: 18px;
+}
+
+/* "How it works" steps under the button */
+.dashboard-empty-steps {
+  margin: 32px 0 0;
+  padding: 24px 0 0;
+  list-style: none;
+  width: 100%;
+  max-width: 760px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.dashboard-empty-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--app-text);
+}
+
+.dashboard-empty-steps svg {
+  color: var(--app-navy);
 }
 
 /* ---------- Responsive ---------- */
 
-/* Laptop / tablet: two summary cards per row, charts stacked */
-@media (max-width: 1024px) {
+/* Laptop / tablet: two summary cards per row; renewals full width with the
+   two charts side by side under it */
+@media (max-width: 1100px) {
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .chart-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .dashboard-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-panel-renewals {
+    grid-row: auto;
+    grid-column: 1 / -1;
   }
 }
 
-/* Tablet / mobile: sidebar moves to the top (see Sidebar.css) */
+/* Tablet / mobile: sidebar moves to the top (see Sidebar.css) and the
+   panels stack */
 @media (max-width: 768px) {
   .dashboard-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -201,20 +335,58 @@
 
   .dashboard-main {
     padding: 20px 16px;
+    padding-bottom: 96px;
   }
 
   .dashboard-title {
-    font-size: 22px;
+    font-size: 24px;
+  }
+
+  .dashboard-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-empty-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Small phones: full-width Add Policy button */
+/* Small phones: full-width Add Policy button, smaller numbers */
 @media (max-width: 480px) {
+  .dashboard-header {
+    align-items: stretch;
+  }
+
   .dashboard-add-button {
     width: 100%;
   }
 
+  .summary-grid {
+    gap: 12px;
+  }
+
+  .summary-card {
+    padding: 14px 14px 16px;
+  }
+
+  .summary-icon {
+    width: 32px;
+    height: 32px;
+  }
+
   .summary-value {
-    font-size: 24px;
+    font-size: 26px;
+  }
+
+  .dashboard-empty {
+    padding: 36px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-add-button,
+  .dashboard-add-button:hover {
+    transition: none;
+    transform: none;
   }
 }

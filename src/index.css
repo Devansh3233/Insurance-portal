@@ -1,15 +1,31 @@
 /* Global base styles shared by every page */
+@import '@fontsource-variable/inter';
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+/* The app's colors, shared by the logged-in pages. They match the landing
+   page (marketing.css), so the whole product looks like one thing. */
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --app-navy: #1e3a8a;
+  --app-navy-hover: #1e40af;
+  --app-ink: #0f172a;
+  --app-text: #334155;
+  --app-muted: #64748b;
+  --app-teal: #0f766e;
+  --app-teal-hover: #115e59;
+  --app-line: #e2e8f0;
+  --app-bg: #f5f8fd;
+  --app-radius: 16px;
+  --app-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+
+  font-family: 'Inter Variable', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;
-  color: #0f172a;
-  background: #f1f5f9;
+  color: var(--app-ink);
+  background: var(--app-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -20,6 +36,8 @@ body {
 
 /* Form controls don't inherit the page font by default */
 button,
-input {
+input,
+select,
+textarea {
   font-family: inherit;
 }

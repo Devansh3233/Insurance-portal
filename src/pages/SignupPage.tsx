@@ -3,7 +3,14 @@ import { useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { friendlyAuthError } from '../lib/authErrors'
-import { EMAIL_PATTERN, checkNewPassword, checkUsPhone, usPhoneDigits } from '../lib/accountRules'
+import {
+  EMAIL_PATTERN,
+  PASSWORD_RULES_TEXT,
+  checkNewPassword,
+  checkUsPhone,
+  usPhoneDigits,
+} from '../lib/accountRules'
+import PasswordInput from '../components/PasswordInput'
 // Reuse the Login page card, input and button styles so both pages match.
 import './LoginPage.css'
 import './SignupPage.css'
@@ -267,17 +274,21 @@ function SignupPage({ onLoginClick, onHomeClick }: SignupPageProps) {
 
           <div className="form-field">
             <label htmlFor="password">Password</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
-              placeholder="At least 8 characters"
+              placeholder="Create a password"
               autoComplete="new-password"
               className={errors.password ? 'input-error' : ''}
               aria-invalid={errors.password ? true : undefined}
-              aria-describedby={errors.password ? 'password-error' : undefined}
+              aria-describedby={
+                errors.password ? 'password-rules password-error' : 'password-rules'
+              }
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
+            <p id="password-rules" className="field-hint">
+              {PASSWORD_RULES_TEXT}
+            </p>
             {errors.password && (
               <p id="password-error" className="field-error">
                 {errors.password}
@@ -287,9 +298,8 @@ function SignupPage({ onLoginClick, onHomeClick }: SignupPageProps) {
 
           <div className="form-field">
             <label htmlFor="confirmPassword">Confirm password</label>
-            <input
+            <PasswordInput
               id="confirmPassword"
-              type="password"
               placeholder="Re-enter your password"
               autoComplete="new-password"
               className={errors.confirmPassword ? 'input-error' : ''}
