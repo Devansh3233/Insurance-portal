@@ -1,3 +1,4 @@
+import { PRODUCT_INITIALS, PRODUCT_NAME } from '../brand'
 import { useState } from 'react'
 import './Sidebar.css'
 
@@ -38,9 +39,9 @@ function Sidebar({ activeItem, onNavigate, onLogOutClick }: SidebarProps) {
     <aside className="sidebar">
       <div className="sidebar-brand">
         <div className="sidebar-logo" aria-hidden="true">
-          IP
+          {PRODUCT_INITIALS}
         </div>
-        <span className="sidebar-brand-name">Insurance Portal</span>
+        <span className="sidebar-brand-name">{PRODUCT_NAME}</span>
       </div>
 
       <nav className="sidebar-nav" aria-label="Main">
