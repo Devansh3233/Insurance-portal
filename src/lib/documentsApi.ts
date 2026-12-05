@@ -61,6 +61,15 @@ export async function fetchDocuments(): Promise<PolicyDocument[]> {
   return (data as DocumentRow[]).map(rowToDocument)
 }
 
+// The database keeps file names up to 255 characters (supabase/hardening.sql).
+// A longer name is shortened from the middle, so its start and its
+// extension (.pdf) stay readable.
+const MAX_FILE_NAME = 255
+function shortFileName(name: string): string {
+  if (name.length <= MAX_FILE_NAME) return name
+  return name.slice(0, 200) + '…' + name.slice(-(MAX_FILE_NAME - 201))
+}
+
 // UPLOAD: stores the file, then saves its details. Returns the new document.
 export async function uploadDocument(
   policyId: number,
@@ -95,7 +104,7 @@ export async function uploadDocument(
     .from('documents')
     .insert({
       policy_id: policyId,
-      file_name: file.name,
+      file_name: shortFileName(file.name),
       file_type: allowed.mimeType,
       file_size: file.size,
       category,
@@ -135,7 +144,7 @@ export async function uploadDecPage(file: File): Promise<DecPageUpload> {
 
   return {
     storagePath,
-    fileName: file.name,
+    fileName: shortFileName(file.name),
     fileType: allowed.mimeType,
     fileSize: file.size,
     summary: '',

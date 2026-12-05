@@ -34,7 +34,12 @@ In the Supabase dashboard, open **SQL Editor** and run the files in [`supabase/`
 3. `profiles.sql`: user profiles, created automatically at signup
 4. `chat_limits.sql`: per-user limits for the AI assistant
 5. `reminders.sql`: reminder history table and the reminder setting
-6. `reminders_cron.sql`: the daily schedule. Run this **last**, after the secrets and functions below are set up, and first change the function URL in it to your own project's URL.
+6. `autofill_limits.sql`: per-user limits for dec page auto-fill
+7. `hardening.sql`: length and count limits, file limits per user, and no access for logged-out visitors
+8. `reminders_cron.sql`: the daily reminder schedule
+9. `cleanup_uploads.sql`: the daily cleanup of unused auto-fill uploads
+
+Run the last two (8 and 9) **after** the secrets and functions below are set up, and first change the function URL in each to your own project's URL.
 
 For password reset emails, add your app's address (for example `http://localhost:5173`) under **Authentication → URL Configuration**.
 
@@ -49,6 +54,8 @@ npx supabase link --project-ref <your-project-ref>
 npx supabase secrets set GEMINI_API_KEY=<your-gemini-key>
 npx supabase secrets set RESEND_API_KEY=<your-resend-key>
 npx supabase secrets set CRON_SECRET=<a-long-random-string>
+# The websites allowed to call the AI functions from a browser (comma-separated)
+npx supabase secrets set "ALLOWED_ORIGINS=https://<your-site>,http://localhost:5173,http://localhost:4173"
 # Optional: the sender address once your domain is verified in Resend
 npx supabase secrets set "REMINDER_FROM=Your Name <reminders@yourdomain.com>"
 ```
@@ -59,6 +66,8 @@ Then store the same cron secret in Vault (SQL Editor), so the scheduler can send
 select vault.create_secret('<the-same-cron-secret>', 'reminders_cron_secret');
 ```
 
+If `ALLOWED_ORIGINS` isn't set, any website may call the AI functions (they still require a logged-in user), and the function logs show a warning.
+
 Until `REMINDER_FROM` is set, reminders use Resend's test sender, which can only email the address you signed up to Resend with.
 
 ## 4. Deploy the Edge Functions
@@ -67,9 +76,10 @@ Until `REMINDER_FROM` is set, reminders use Resend's test sender, which can only
 npx supabase functions deploy extract-policy --use-api
 npx supabase functions deploy policy-chat --use-api
 npx supabase functions deploy send-reminders --use-api --no-verify-jwt
+npx supabase functions deploy cleanup-uploads --use-api --no-verify-jwt
 ```
 
-`send-reminders` has no user login (the scheduler calls it), so it skips the login-token check and is protected by `CRON_SECRET` instead.
+`send-reminders` and `cleanup-uploads` have no user login (the scheduler calls them), so they skip the login-token check and are protected by `CRON_SECRET` instead.
 
 ## 5. Start the app
 

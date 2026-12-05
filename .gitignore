@@ -16,6 +16,9 @@ dist-ssr
 # listed by name so it's obvious they must never be committed.
 .env.local
 .env.*.local
+# Any other env file too (.env, .env.production...), in case one is ever created.
+.env
+.env.*
 
 # Supabase CLI's local files (created by "npx supabase link"); never commit them.
 supabase/.temp

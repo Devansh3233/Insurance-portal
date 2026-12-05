@@ -1,0 +1,15 @@
+// Settings for the hosting (the newer AWS Amplify).
+// Reference: https://docs.aws.amazon.com/amplify/latest/userguide/yml-specification-syntax.html
+//
+// There's no "deploy" block on purpose: the build settings saved in the
+// Amplify console stay as they are.
+{
+  // Must be exactly the app's name in the Amplify console.
+  "name": "insurance-portal",
+
+  // The app switches pages in the browser (/privacy, /terms...). When someone
+  // opens one of those addresses directly, there's no such file on the server,
+  // so Amplify must serve index.html and let the app show the right page,
+  // instead of a 404 error. (Real files, like /assets/*.js, are served as usual.)
+  "spa_fallback": "/index.html"
+}
