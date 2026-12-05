@@ -4,7 +4,7 @@
 
 Built with React, TypeScript and Supabase. A personal project in active development.
 
-**Live demo:** (coming soon)
+**Live demo:** available on request.
 
 <!-- Hero GIF: uncomment once docs/screenshots/autofill.gif exists.
 ![Uploading a dec page and watching the policy form fill itself in](docs/screenshots/autofill.gif)
