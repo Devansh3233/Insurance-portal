@@ -22,6 +22,3 @@ export const META_DESCRIPTION =
 
 // Where people can reach us (footer, Privacy Policy, Terms of Service).
 export const CONTACT_EMAIL = 'devanshagarwal370@gmail.com'
-
-// The live site's address.
-export const SITE_URL = 'https://insurance-portal.amplify.app'
