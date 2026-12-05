@@ -23,6 +23,7 @@
 import { withSupabase } from 'npm:@supabase/server@1'
 import { buildReminderEmail } from './email.ts'
 import { sendEmail } from './resend.ts'
+import { checkCronSecret } from '../_shared/cronSecret.ts'
 
 // [reminder type, earliest days left, latest days left]
 const REMINDERS: [ReminderType, number, number][] = [
@@ -87,21 +88,6 @@ function reminderFor(daysLeft: number): ReminderType | null {
   return null
 }
 
-// Compares two secrets in a way that takes the same time whether they match
-// or not, so an attacker can't guess the secret by timing the answers.
-async function secretsMatch(given: string, expected: string): Promise<boolean> {
-  const encoder = new TextEncoder()
-  const [a, b] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encoder.encode(given)),
-    crypto.subtle.digest('SHA-256', encoder.encode(expected)),
-  ])
-  const bytesA = new Uint8Array(a)
-  const bytesB = new Uint8Array(b)
-  let difference = 0
-  for (let i = 0; i < bytesA.length; i++) difference |= bytesA[i] ^ bytesB[i]
-  return difference === 0
-}
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export default {
@@ -111,16 +97,9 @@ export default {
   fetch: withSupabase({ auth: 'none', cors: 'disabled' }, async (req, ctx) => {
     const started = Date.now()
 
-    // 1. Only our scheduler may run this.
-    const expectedSecret = Deno.env.get('CRON_SECRET')
-    if (!expectedSecret) {
-      console.error('CRON_SECRET secret is not set')
-      return Response.json({ error: 'not_configured' }, { status: 500 })
-    }
-    const givenSecret = req.headers.get('x-cron-secret') ?? ''
-    if (req.method !== 'POST' || !(await secretsMatch(givenSecret, expectedSecret))) {
-      return Response.json({ error: 'unauthorized' }, { status: 401 })
-    }
+    // 1. Only our scheduler may run this (see ../_shared/cronSecret.ts).
+    const refused = await checkCronSecret(req)
+    if (refused) return refused
 
     let body: { dry_run?: unknown; scheduled?: unknown } = {}
     try {

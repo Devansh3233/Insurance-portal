@@ -18,9 +18,11 @@
 //     the question is about them.
 //   - Limits protect the AI's free tier: questions of at most 500 characters,
 //     the last 10 messages only, and per-user limits (supabase/chat_limits.sql).
+//   - Only our own website may call it from a browser (../_shared/cors.ts).
 //   - The AI key stays on the server (see ../_shared/ai.ts).
 import { withSupabase } from 'npm:@supabase/server@1'
 import { AiError, askAiToChat } from '../_shared/ai.ts'
+import { withCors } from '../_shared/cors.ts'
 import type { ChatTurn } from '../_shared/ai.ts'
 import { buildContext, questionNeedsDriverDetails } from './context.ts'
 import type { ContactRow, DocumentRow, PolicyRow } from './context.ts'
@@ -96,7 +98,8 @@ const POLICY_COLUMNS =
   'vehicles(year, make, model, vin), drivers(name, date_of_birth, license_number)'
 
 export default {
-  fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
+  // withCors answers the browser's CORS checks; withSupabase checks the login.
+  fetch: withCors(withSupabase({ auth: 'user', cors: 'disabled' }, async (req, ctx) => {
     if (req.method !== 'POST') return errorResponse('bad_request')
 
     const userId = ctx.userClaims?.id
@@ -169,5 +172,5 @@ export default {
       console.error('Unexpected error', error)
       return errorResponse('failed')
     }
-  }),
+  })),
 }

@@ -91,8 +91,9 @@ create trigger profiles_set_updated_at
 -- "security definer" lets this function add the row even though users
 -- themselves aren't allowed to insert into profiles.
 -- IMPORTANT: if this function failed, the SIGNUP would fail too. So it never
--- trusts the metadata: a phone that isn't exactly 10 digits is saved as empty
--- instead of breaking the signup.
+-- trusts the metadata: a phone that isn't exactly 10 digits is saved as empty,
+-- and names are cut to the length limits in hardening.sql, instead of
+-- breaking the signup.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -105,10 +106,10 @@ begin
   insert into public.profiles (id, first_name, last_name, phone, business_name)
   values (
     new.id,
-    btrim(coalesce(new.raw_user_meta_data ->> 'first_name', '')),
-    btrim(coalesce(new.raw_user_meta_data ->> 'last_name', '')),
+    left(btrim(coalesce(new.raw_user_meta_data ->> 'first_name', '')), 100),
+    left(btrim(coalesce(new.raw_user_meta_data ->> 'last_name', '')), 100),
     case when phone_digits ~ '^[0-9]{10}$' then phone_digits else null end,
-    nullif(btrim(coalesce(new.raw_user_meta_data ->> 'business_name', '')), '')
+    nullif(left(btrim(coalesce(new.raw_user_meta_data ->> 'business_name', '')), 200), '')
   )
   on conflict (id) do nothing;
   return new;
