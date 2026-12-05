@@ -175,3 +175,10 @@ button.login-link {
     padding: 32px 20px;
   }
 }
+
+
+/* "← Back to home" at the top of the Login and Sign up cards */
+.login-home-link {
+  display: inline-block;
+  margin-bottom: 16px;
+}

@@ -1,3 +1,4 @@
+import { PRODUCT_INITIALS, PRODUCT_NAME } from '../brand'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
@@ -6,11 +7,12 @@ import './LoginPage.css'
 
 type LoginPageProps = {
   onSignUpClick: () => void
+  onHomeClick: () => void // back to the landing page
   onForgotPasswordClick: () => void
   onLogin: () => void
 }
 
-function LoginPage({ onSignUpClick, onForgotPasswordClick, onLogin }: LoginPageProps) {
+function LoginPage({ onSignUpClick, onForgotPasswordClick, onLogin, onHomeClick }: LoginPageProps) {
   // Store what the user types into each field.
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -47,11 +49,14 @@ function LoginPage({ onSignUpClick, onForgotPasswordClick, onLogin }: LoginPageP
   return (
     <main className="login-page">
       <div className="login-card">
+        <button type="button" className="login-link login-home-link" onClick={onHomeClick}>
+          ← Back to home
+        </button>
         <header className="login-header">
           <div className="login-logo" aria-hidden="true">
-            IP
+            {PRODUCT_INITIALS}
           </div>
-          <h1 className="login-brand">Insurance Portal</h1>
+          <h1 className="login-brand">{PRODUCT_NAME}</h1>
           <p className="login-subtitle">Sign in to manage your policies</p>
         </header>
 

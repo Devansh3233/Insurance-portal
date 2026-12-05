@@ -27,9 +27,16 @@ import ResetPasswordPage from './pages/ResetPasswordPage'
 import type { Profile } from './types'
 import { fetchProfile, updateProfile } from './lib/profilesApi'
 import { RESET_PASSWORD_PARAM } from './lib/accountRules'
+import LandingPage from './pages/LandingPage'
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
+import TermsPage from './pages/TermsPage'
+import type { PublicNav } from './components/marketing/publicNav'
 
 // The pages App can show. No router yet, so we track it in state.
 type Page =
+  | 'landing'
+  | 'privacy'
+  | 'terms'
   | 'login'
   | 'signup'
   | 'forgot-password'
@@ -40,10 +47,28 @@ type Page =
   | 'add-policy'
   | 'profile'
 
-// Pages for logged-out visitors. Every other page needs the user to be
-// logged in ('reset-password' is special: see visiblePage below).
-function isPublicPage(page: Page): boolean {
-  return page === 'login' || page === 'signup' || page === 'forgot-password'
+// Pages for logged-out visitors only: logged-in users go to the Dashboard
+// instead. ('reset-password' is special: see visiblePage below.)
+function isLoggedOutPage(page: Page): boolean {
+  return page === 'landing' || page === 'login' || page === 'signup' || page === 'forgot-password'
+}
+
+// Pages anyone can see, logged in or not.
+function isOpenPage(page: Page): boolean {
+  return page === 'privacy' || page === 'terms'
+}
+
+// The Privacy Policy and Terms have their own addresses (/privacy, /terms),
+// so they can be linked to. Every other page lives at '/'.
+const PAGE_PATHS: Partial<Record<Page, string>> = { privacy: '/privacy', terms: '/terms' }
+
+// The page to start on, from the address in the browser.
+function pageFromAddress(): Page {
+  if (openedFromResetLink()) return 'reset-password'
+  const path = window.location.pathname.replace(/\/+$/, '') // ignore a trailing '/'
+  if (path === '/privacy') return 'privacy'
+  if (path === '/terms') return 'terms'
+  return 'landing'
 }
 
 // True when the page was opened from a password-reset email
@@ -62,11 +87,34 @@ function getDisplayName(session: Session, profile: Profile | null): string {
 }
 
 function App() {
-  // Opened from a reset email? Start on "Set a new password".
+  // Opened from a reset email? Start on "Set a new password". Opened at
+  // /privacy or /terms? Start there. Otherwise the landing page.
   // (A function inside useState runs only once, on the first render.)
-  const [currentPage, setCurrentPage] = useState<Page>(() =>
-    openedFromResetLink() ? 'reset-password' : 'login',
-  )
+  const [currentPage, setCurrentPage] = useState<Page>(pageFromAddress)
+  // A landing page section to scroll to when the landing page opens
+  // (e.g. "Security" clicked in the footer of the Terms page).
+  const [landingSection, setLandingSection] = useState<string | undefined>(undefined)
+
+  // The browser's Back and Forward buttons: show the page for the new address.
+  useEffect(() => {
+    function handlePopState() {
+      setCurrentPage(pageFromAddress())
+      setLandingSection(undefined)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  // Moves to a page, and updates the address when it changes (/privacy,
+  // /terms or /), so Back works and the page can be shared.
+  function goToPage(page: Page, section?: string) {
+    const path = PAGE_PATHS[page] ?? '/'
+    if (window.location.pathname !== path) window.history.pushState(null, '', path)
+    setLandingSection(section)
+    setCurrentPage(page)
+    window.scrollTo(0, 0)
+  }
+
 
   // The logged-in user's "session" from Supabase (who they are + their login
   // token), or null when nobody is logged in.
@@ -95,18 +143,30 @@ function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  // The page actually shown. Logged-out users only ever see the public pages;
-  // logged-in users never see them (they go to the Dashboard instead).
+  // The page actually shown. Logged-out users only see the logged-out pages
+  // (landing, login, signup...); logged-in users skip those and go to the
+  // Dashboard. The Privacy Policy and Terms are shown to everyone.
   // 'reset-password' is shown either way: with a session it lets the user set
   // a new password, without one it explains that the link has expired.
   let visiblePage: Page = currentPage
-  if (currentPage !== 'reset-password') {
-    if (!session && !isPublicPage(currentPage)) visiblePage = 'login'
-    if (session && isPublicPage(currentPage)) visiblePage = 'dashboard'
+  if (currentPage !== 'reset-password' && !isOpenPage(currentPage)) {
+    if (!session && !isLoggedOutPage(currentPage)) visiblePage = 'login'
+    if (session && isLoggedOutPage(currentPage)) visiblePage = 'dashboard'
   }
 
   // The logged-in user's id, or null when logged out.
   const userId = session?.user.id ?? null
+
+  // How the landing page and legal pages move around.
+  const publicNav: PublicNav = {
+    loggedIn: session !== null,
+    // Logged in already: 'login' shows the Dashboard (see visiblePage).
+    onLogIn: () => goToPage('login'),
+    onGetStarted: () => goToPage('signup'),
+    onHome: (section) => goToPage('landing', section),
+    onPrivacy: () => goToPage('privacy'),
+    onTerms: () => goToPage('terms'),
+  }
 
   // The user's profile (name, phone, business), loaded from Supabase. Same
   // pattern as the lists below. If it fails, only the Profile page shows an
@@ -431,7 +491,8 @@ function App() {
     setContactsLoadedForUserId(null)
     setContactsLoadError('')
     setOpenContacts(null)
-    setCurrentPage('login')
+    // Back to the public landing page.
+    goToPage('landing')
   }
 
   // Picks the page to show. No router yet, so this is a simple chain of ifs.
@@ -491,8 +552,25 @@ function App() {
       )
     }
 
+    if (visiblePage === 'landing') {
+      return <LandingPage nav={publicNav} scrollToSection={landingSection} />
+    }
+
+    if (visiblePage === 'privacy') {
+      return <PrivacyPolicyPage nav={publicNav} />
+    }
+
+    if (visiblePage === 'terms') {
+      return <TermsPage nav={publicNav} />
+    }
+
     if (visiblePage === 'signup') {
-      return <SignupPage onLoginClick={() => setCurrentPage('login')} />
+      return (
+        <SignupPage
+          onLoginClick={() => setCurrentPage('login')}
+          onHomeClick={() => goToPage('landing')}
+        />
+      )
     }
 
     if (visiblePage === 'forgot-password') {
@@ -572,6 +650,7 @@ function App() {
     return (
       <LoginPage
         onSignUpClick={() => setCurrentPage('signup')}
+        onHomeClick={() => goToPage('landing')}
         onForgotPasswordClick={() => setCurrentPage('forgot-password')}
         onLogin={() => setCurrentPage('dashboard')}
       />

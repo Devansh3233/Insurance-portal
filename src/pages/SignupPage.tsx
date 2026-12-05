@@ -1,3 +1,4 @@
+import { PRODUCT_INITIALS, PRODUCT_NAME } from '../brand'
 import { useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { supabase } from '../lib/supabase'
@@ -9,6 +10,7 @@ import './SignupPage.css'
 
 type SignupPageProps = {
   onLoginClick: () => void
+  onHomeClick: () => void // back to the landing page
 }
 
 // One optional error message per field.
@@ -21,7 +23,7 @@ type FormErrors = {
   confirmPassword?: string
 }
 
-function SignupPage({ onLoginClick }: SignupPageProps) {
+function SignupPage({ onLoginClick, onHomeClick }: SignupPageProps) {
   // Store what the user types into each field.
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -151,12 +153,15 @@ function SignupPage({ onLoginClick }: SignupPageProps) {
   return (
     <main className="login-page">
       <div className="login-card">
+        <button type="button" className="login-link login-home-link" onClick={onHomeClick}>
+          ← Back to home
+        </button>
         <header className="login-header">
           <div className="login-logo" aria-hidden="true">
-            IP
+            {PRODUCT_INITIALS}
           </div>
           <h1 className="login-brand">Create your account</h1>
-          <p className="login-subtitle">Join Insurance Portal in a minute</p>
+          <p className="login-subtitle">Join {PRODUCT_NAME} in a minute</p>
         </header>
 
         {/* noValidate turns off browser pop-ups so our own messages show */}
